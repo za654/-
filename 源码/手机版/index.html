@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>酒馆</title>
+<style>
+  :root{
+    --bg:#f5f1ea; --card:#fffdfa; --line:#e6ddd2; --txt:#332c26; --dim:#8c8074;
+    --accent:#9a6a3f; --accent-soft:#f0e3d3; --bad:#b4432f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px}
+  body{display:flex;flex-direction:column;height:100dvh}
+  header{padding:14px 16px 8px;display:flex;align-items:baseline;gap:10px}
+  header h1{font-size:20px;margin:0;letter-spacing:1px}
+  header .sub{font-size:12px;color:var(--dim)}
+  main{flex:1;overflow-y:auto;padding:0 14px 16px}
+  .pane{display:block}
+  .pane[hidden]{display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;
+    box-shadow:0 1px 2px rgba(80,60,40,.05)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--txt);
+    border-radius:12px;padding:10px 14px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.ghost{background:transparent}
+  input,textarea,select{font:inherit;width:100%;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;background:var(--card);color:var(--txt);outline:none}
+  textarea{min-height:90px;resize:vertical}
+  .hint{font-size:12.5px;color:var(--dim);line-height:1.7}
+  .bad{color:var(--bad)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .av{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:8px;display:block;background:var(--accent-soft)}
+  .avtxt{width:100%;aspect-ratio:1;border-radius:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-size:28px}
+  .ccard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer}
+  .ccard .n{font-weight:600;font-size:16px}
+  .ccard .d{font-size:12px;color:var(--dim);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tag{display:inline-block;font-size:11px;background:var(--accent-soft);color:var(--accent);
+    border-radius:20px;padding:2px 8px;margin:2px 4px 0 0}
+  #msgs{display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
+  .m{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .m.user{align-self:flex-end;background:var(--accent-soft);border:1px solid #e3d2be}
+  .m.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+  .m .who{font-size:11px;color:var(--dim);margin-bottom:4px}
+  .m .acts{display:none;gap:6px;margin-top:8px}
+  .m.open .acts{display:flex}
+  .m{cursor:pointer}
+  .m .acts button{padding:3px 8px;font-size:12px;border-radius:8px}
+  #composer[hidden]{display:none}
+  #composer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:var(--bg)}
+  #composer textarea{min-height:44px;max-height:120px;flex:1}
+  #composer button{white-space:nowrap}
+  nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;border:0;border-radius:0;background:transparent;padding:12px 4px;font-size:12px;color:var(--dim)}
+  nav button.on{color:var(--accent);font-weight:600}
+  .seg{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .seg .nm{min-width:0;overflow-wrap:anywhere}
+  .seg .ln{min-width:0;overflow-wrap:anywhere;text-align:right}
+  .seg:last-child{border-bottom:0}
+  .seg .nm{font-size:13px}
+  .seg .ln{font-size:12px;color:var(--dim)}
+  .pill{font-size:11px;border-radius:20px;padding:2px 8px;border:1px solid var(--line);color:var(--dim)}
+  .pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .list button{text-align:left;display:block;width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>酒馆</h1>
+  <span class="sub" id="sub">自己的卡，自己的酒馆</span>
+</header>
+
+<main id="main">
+  <!-- 卡 -->
+  <section class="pane" id="paneCards">
+    <div class="card">
+      <div class="row">
+        <button class="primary" onclick="pickCard()">导入卡（JSON/PNG）</button>
+        <button class="ghost" onclick="pasteCard()">粘贴 JSON</button>
+        <button class="ghost" onclick="newGroup()">建群聊</button>
+      </div>
+      <div class="hint" id="cardInfo" style="margin-top:8px">酒馆的卡可以直接用：PNG 里带 ccv3/chara，或者一张 JSON。</div>
+    </div>
+    <input id="cardSearch" placeholder="搜卡名 / 标签" oninput="renderCards()" style="margin:8px 0 0">
+    <div id="cardList"></div>
+  </section>
+
+  <!-- 聊 -->
+  <section class="pane" id="paneChat" hidden>
+    <div class="row" style="margin-top:8px">
+      <button class="ghost" onclick="backCards()">← 卡</button>
+      <button class="ghost" onclick="newChat()">新会话</button>
+      <button class="ghost" onclick="openSessions()">会话</button>
+      <button class="ghost" onclick="openPins()">钉住</button>
+      <button class="ghost" id="editCardBtn" onclick="editCard()">改卡</button>
+      <button class="ghost" id="editGroupBtn" onclick="editGroupMembers()" style="display:none">改成员</button>
+      <button class="ghost" onclick="openMem()">记忆</button>
+      <button class="ghost" onclick="foldSession(true)">折叠旧话</button>
+      <button class="ghost" onclick="findInChat()">找</button>
+    </div>
+    <div id="msgs"></div>
+    <div id="chatHint" class="hint" style="margin:6px 0 10px"></div>
+  </section>
+
+  <!-- 改卡 -->
+  <section class="pane" id="paneEditCard" hidden>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="tab('chat')">← 回去</button></div>
+    <div class="card">
+      <div class="hint">名字</div><input id="edName">
+      <div class="hint" style="margin-top:8px">描述</div><textarea id="edDesc" style="min-height:120px"></textarea>
+      <div class="hint" style="margin-top:8px">性格</div><textarea id="edPers" style="min-height:60px"></textarea>
+      <div class="hint" style="margin-top:8px">场景</div><textarea id="edScen" style="min-height:60px"></textarea>
+      <div class="hint" style="margin-top:8px">开场白</div><textarea id="edFirst" style="min-height:60px"></textarea>
+      <div class="hint" style="margin-top:8px">对话示例</div><textarea id="edEx" style="min-height:80px"></textarea>
+      <div class="hint" style="margin-top:8px">后置指令</div><textarea id="edPhi" style="min-height:60px"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveCard()">存</button>
+        <button class="ghost" onclick="exportCard()">导出卡 JSON</button>
+        <button class="ghost" onclick="delCard()">删这张卡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 记忆 -->
+  <section class="pane" id="paneMem" hidden>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="tab('chat')">← 对话</button></div>
+    <div class="card">
+      <div class="hint">她的记忆：从对话里压出来的事实，按五档冷热分层（热 40 / 温 70 / 冷 120 / 归档 150），每轮挑最热的几条带。<br>
+      钉住是“你认定的事实”，记忆是“她自己记下来的”。</div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" onclick="summarizeNow()">把最近聊的压成记忆</button>
+        <button class="ghost" onclick="addMem()">我替她加一条</button>
+      </div>
+      <div class="hint" id="memInfo" style="margin-top:8px"></div>
+    </div>
+    <div id="memList"></div>
+  </section>
+
+  <!-- 改世界书条目 -->
+  <section class="pane" id="paneEditEntry" hidden>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="tab('world')">← 世界书</button></div>
+    <div class="card">
+      <div class="hint">关键词（逗号分开；留空=常驻）</div><input id="enKeys">
+      <div class="hint" style="margin-top:8px">内容</div><textarea id="enContent" style="min-height:100px"></textarea>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><div class="hint">顺序（越大越靠后）</div><input id="enOrder" type="number"></div>
+        <div style="flex:1"><div class="hint">概率</div><input id="enProb" type="number" min="0" max="100"></div>
+      </div>
+      <div class="hint" style="margin-top:8px">位置</div>
+      <select id="enPos">
+        <option value="before_char">角色描述前</option>
+        <option value="after_char">角色描述后</option>
+        <option value="at_depth">插进历史</option>
+      </select>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><div class="hint">深度（at_depth 用）</div><input id="enDepth" type="number" min="0"></div>
+        <div style="flex:1"><div class="hint">角色</div>
+          <select id="enRole"><option value="system">system</option><option value="user">user</option><option value="assistant">assistant</option></select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveEntry()">存</button>
+        <button class="ghost" onclick="delEntry()">删这条</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 会话列表 -->
+  <section class="pane" id="paneSessions" hidden>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="backChat()">← 对话</button></div>
+    <input id="sessSearch" placeholder="搜会话内容 / 卡名" oninput="renderSessions()" style="margin-top:8px">
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="exportChat()">导出当前会话 JSONL</button></div>
+    <div id="sessionList" class="list" style="margin-top:10px"></div>
+  </section>
+
+  <!-- 钉住 -->
+  <section class="pane" id="panePins" hidden>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="backChat()">← 对话</button></div>
+    <div class="card">
+      <div class="hint">钉住的东西每轮都会带上（最多 3 条）。这是这个酒馆自己的规矩：<br>
+      卡是别人写的，钉住的是你和她之间的事实。</div>
+      <div id="pinList" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="pinInput" placeholder="钉一句，比如：她怕黑">
+        <button onclick="addPin()">钉</button>
+      </div>
+      <div class="row" style="margin-top:12px" id="grpEditRow"><button class="ghost" onclick="editGroupMembers()">改成员</button></div>
+      <div class="hint" id="grpOrderRow" style="margin-top:14px">群里的发言顺序</div>
+      <select id="groupOrder" onchange="saveGroupOrder()" style="margin-top:6px">
+        <option value="list">按顺序轮</option>
+        <option value="random">随机</option>
+      </select>
+      <div class="hint" style="margin-top:14px">场记（时间/地点/在场/进行中，每轮都带）</div>
+      <input id="scTime" placeholder="时间：比如 深夜十一点，雨刚停" style="margin-top:6px">
+      <input id="scPlace" placeholder="地点：比如 修车铺里间" style="margin-top:6px">
+      <input id="scWho" placeholder="在场：比如 沈迟、Burnice" style="margin-top:6px">
+      <input id="scDoing" placeholder="正在进行：比如 修车，等零件" style="margin-top:6px">
+      <div class="row" style="margin-top:8px"><button class="ghost" onclick="saveScene()">存场记</button></div>
+      <div class="hint" style="margin-top:14px">作者备注（固定插在历史里，每轮都带）</div>
+      <textarea id="noteText" placeholder="比如：这一场是雨夜，她刚哭过。" style="margin-top:6px;min-height:70px"></textarea>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><div class="hint">插在第几条之前（0=最后）</div><input id="noteDepth" type="number" min="0" max="20"></div>
+        <button onclick="saveNote()" style="align-self:flex-end">存</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 世界书 -->
+  <section class="pane" id="paneWorld" hidden>
+    <div class="card" style="margin-top:10px">
+      <div class="row">
+        <button class="primary" onclick="importBook()">导入世界书</button>
+        <button class="ghost" onclick="addEntry()">加一条</button>
+      </div>
+      <div class="hint" id="worldInfo" style="margin-top:8px">酒馆的世界书 JSON 可以直接导。卡里带的 character_book 会自动收进来。</div>
+      <input id="wbSearch" placeholder="搜关键词 / 内容" oninput="renderWorld()" style="margin-top:8px">
+    </div>
+    <div id="worldList"></div>
+  </section>
+
+  <!-- 提示词 -->
+  <section class="pane" id="panePrompt" hidden>
+    <div class="card" style="margin-top:10px">
+      <div class="hint">拼装顺序（和酒馆对齐的骨架）。点右侧开关可以关掉某段。</div>
+      <div id="segList" style="margin-top:8px"></div>
+      <div class="hint" id="promptTotal" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost" onclick="inspectPrompt()">看这一轮实际发的</button>
+        <button class="ghost" onclick="copySystem()">复制系统提示</button>
+      </div>
+      <div id="inspectBox" class="hint" style="margin-top:8px;white-space:pre-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 设置 -->
+  <section class="pane" id="paneSet" hidden>
+    <div class="card">
+      <div class="hint">接口</div>
+      <input id="apiBase" placeholder="https://api.deepseek.com/v1">
+      <input id="apiKey" placeholder="sk-..." type="password" style="margin-top:8px">
+      <input id="apiModel" placeholder="deepseek-chat" style="margin-top:8px">
+      <div class="row" style="margin-top:10px">
+        <button onclick="saveApi()">存</button>
+        <button class="ghost" onclick="testApi()">试一句</button>
+      </div>
+      <div class="hint" id="apiInfo" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="hint">你（persona）</div>
+      <input id="userName" placeholder="你的名字">
+      <textarea id="userDesc" placeholder="一句话说你：比如 住在她隔壁的人" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:10px"><button onclick="saveUser()">存</button></div>
+    </div>
+    <div class="card">
+      <div class="hint">主提示（{{char}} 和 {{user}} 会被换掉）</div>
+      <textarea id="mainPrompt"></textarea>
+      <div class="row" style="margin-top:10px"><button onclick="saveMain()">存</button><button class="ghost" onclick="resetMain()">还原</button></div>
+    </div>
+    <div class="card">
+      <div class="hint">参数</div>
+      <div class="row">
+        <div style="flex:1"><div class="hint">温度</div><input id="temp" type="number" step="0.1" min="0" max="2"></div>
+        <div style="flex:1"><div class="hint">最多回多少字</div><input id="maxTok" type="number" min="64" max="4096"></div>
+        <div style="flex:1"><div class="hint">带几轮历史</div><input id="hist" type="number" min="2" max="60"></div>
+        <div style="flex:1"><div class="hint">世界书扫几条</div><input id="scanDepth" type="number" min="1" max="20"></div>
+      </div>
+      <div class="hint" style="margin-top:10px"><label><input type="checkbox" id="langFollow" style="width:auto"> 让她跟着你的语言说（中文卡不会突然回英文）</label></div>
+      <div class="hint"><label><input type="checkbox" id="autoTidy" style="width:auto"> 自动整理（到点自动摘要、长会话自动折叠；关掉就不偷偷调接口）</label></div>
+      <div class="hint"><label><input type="checkbox" id="dedup" style="width:auto"> 防重（一句和前面五句太像时，自动重说一次）</label></div>
+      <div class="hint"><label><input type="checkbox" id="energy" style="width:auto"> 社交电量（聊久了会累；从火羽搬来的，默认关）</label></div>
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1"><div class="hint">每几轮给一个剧情推进（0=关）</div><input id="plotN" type="number" min="0" max="50"></div>
+        <div style="flex:1"><div class="hint">每几轮让她想起一件旧事（0=关）</div><input id="echoN" type="number" min="0" max="50"></div>
+      </div>
+      <div class="row" style="margin-top:6px"><div style="flex:1"><div class="hint">每聊几条自动压一次记忆（0=不自动）</div><input id="autoSum" type="number" min="0" max="100"></div>
+        <div style="flex:1"><div class="hint">每轮让她回想几条旧话（0=不想）</div><input id="recallN" type="number" min="0" max="8"></div></div>
+      <div class="row" style="margin-top:6px"><div style="flex:1"><div class="hint">每几轮自动更新场记（0=不自动）</div><input id="autoSceneN" type="number" min="0" max="50"></div></div>
+      <div class="row" style="margin-top:10px"><button onclick="saveParams()">存</button></div>
+      <div class="hint" style="margin-top:6px">世界书按关键词命中才插，超预算会截断。</div>
+    </div>
+    <div class="card">
+      <div class="hint">正则（对输入/输出做替换；写 /pattern/flags 也行）</div>
+      <div id="regexList" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="rxFind" placeholder="找：比如 猫">
+        <input id="rxRepl" placeholder="换成：比如 狗">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button onclick="addRegex()">加一条</button>
+        <button class="ghost" onclick="clearVars()">清变量</button>
+      </div>
+      <div class="hint" id="varInfo" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="hint">预设（主提示 + 参数 + 正则）</div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" onclick="exportPreset()">导出预设</button>
+        <button class="ghost" onclick="importPreset()">导入预设</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="ghost" onclick="exportAll()">备份（复制）</button>
+        <button class="ghost" onclick="saveBackupFile()">存成文件</button>
+        <button class="ghost" onclick="restoreBackupFile()">从文件恢复</button>
+      </div>
+      <textarea id="backupBox" placeholder="备份会出现在这里；恢复就粘进来" style="margin-top:8px"></textarea>
+    </div>
+  </section>
+</main>
+
+<div id="composer" hidden>
+  <textarea id="say" placeholder="说点什么……（Enter 换行）"></textarea>
+  <button class="primary" id="sendBtn" onclick="send()">发</button>
+</div>
+
+<nav>
+  <button id="tabCards" class="on" onclick="tab('cards')">卡</button>
+  <button id="tabChat" onclick="tab('chat')">聊</button>
+  <button id="tabWorld" onclick="tab('world')">世界书</button>
+  <button id="tabPrompt" onclick="tab('prompt')">提示词</button>
+  <button id="tabSet" onclick="tab('set')">设置</button>
+</nav>
+
+<script>
+"use strict";
+var APPVER = "3.17";
+var DEFAULT_MAIN = "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}.";
+var LANG_LINE = "（用和对方相同的语言回复；对方说中文就说中文。）";
+var RECALL_PROTOCOL = "（如果你不确定之前说过什么，可以在末尾写〔查：关键词〕，引擎会替你翻旧话，下一轮你就能看到。不要每句都查。）";
+var KEY = "tavern.v1";
+
+var D = null;
+var CURRENT = null;      // 当前卡
+var CHAT = null;         // 当前会话
+var SESSION = null;      // 当前会话对象
+var BUSY = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    var obj = raw ? (JSON.parse(raw) || {}) : {};
+    var braw = localStorage.getItem(KEY + ".books");
+    if(braw){ try{ obj.books = JSON.parse(braw) || []; }catch(e){} }
+    else if(obj.books && obj.books.length){
+      try{ localStorage.setItem(KEY + ".books", JSON.stringify(obj.books)); }catch(e){}
+    }
+    if(!obj.books) obj.books = [];
+    return obj;
+  }catch(e){
+    try{ if($("sub")) $("sub").textContent = "存档读不出来，已从空开始（原档还在手机里）"; }catch(_){}
+    return {};
+  }
+}
+function save(d){
+  try{
+    var books = d.books || [];
+    var light = {};
+    Object.keys(d).forEach(function(k){ if(k !== "books") light[k] = d[k]; });
+    localStorage.setItem(KEY, JSON.stringify(light));
+    var bj = JSON.stringify(books);
+    if(bj !== window.__booksJSON){
+      if(books.length) localStorage.setItem(KEY + ".books", bj);
+      else localStorage.removeItem(KEY + ".books");
+      window.__booksJSON = bj;
+    }
+    window.__saveError = "";
+    return true;
+  }catch(e){
+    window.__saveError = e && e.name === "QuotaExceededError" ? "存储满了" : ("保存失败：" + (e && e.message));
+    try{ if($("sub")) $("sub").textContent = "⚠ " + window.__saveError + "；先备份再删旧会话"; }catch(_){}
+    return false;
+  }
+}
+function boot(){
+  D = load();
+  D.cards = D.cards || [];
+  D.chats = D.chats || {};
+  D.sessions = D.sessions || [];
+  // 旧数据：按卡存的一个数组 → 包成会话
+  Object.keys(D.chats).forEach(function(k){
+    if(Array.isArray(D.chats[k]) && D.chats[k].length && !D.sessions.some(function(s){ return s.cardId === k; })){
+      D.sessions.push({id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), cardId:k, msgs:D.chats[k], created:Date.now()});
+    }
+  });
+  D.api = D.api || {base:"https://api.deepseek.com/v1", key:"", model:"deepseek-chat"};
+  D.books = D.books || [];
+  D.regex = D.regex || [];
+  D.vars = D.vars || {};
+  D.scenes = D.scenes || {};
+  D.settings = D.settings || {userName:"你", userDesc:"", temp:0.8, maxTok:800, hist:20, scanDepth:4, wiBudget:3000, main:DEFAULT_MAIN};
+  if(D.settings.scanDepth == null) D.settings.scanDepth = 4;
+  if(D.settings.wiBudget == null) D.settings.wiBudget = 3000;
+  if(D.settings.langFollow == null) D.settings.langFollow = true;
+  if(D.settings.autoSum == null) D.settings.autoSum = 0;
+  if(D.settings.autoTidy == null) D.settings.autoTidy = true;
+  if(D.settings.recall == null) D.settings.recall = 3;
+  if(D.settings.autoScene == null) D.settings.autoScene = 6;
+  if(D.settings.dedup == null) D.settings.dedup = true;
+  if(D.settings.energy == null) D.settings.energy = false;
+  if(D.settings.plotN == null) D.settings.plotN = 10;
+  if(D.settings.echoN == null) D.settings.echoN = 15;
+  save(D);
+  $("apiBase").value = D.api.base;
+  $("apiKey").value = D.api.key;
+  $("apiModel").value = D.api.model;
+  $("userName").value = D.settings.userName;
+  $("userDesc").value = D.settings.userDesc;
+  $("mainPrompt").value = D.settings.main;
+  $("temp").value = D.settings.temp;
+  $("maxTok").value = D.settings.maxTok;
+  $("hist").value = D.settings.hist;
+  $("scanDepth").value = D.settings.scanDepth;
+  $("langFollow").checked = D.settings.langFollow !== false;
+  $("autoSum").value = D.settings.autoSum || 0;
+  $("autoTidy").checked = D.settings.autoTidy !== false;
+  $("recallN").value = D.settings.recall == null ? 3 : D.settings.recall;
+  $("autoSceneN").value = D.settings.autoScene == null ? 6 : D.settings.autoScene;
+  if($("dedup")) $("dedup").checked = D.settings.dedup !== false;
+  if($("energy")) $("energy").checked = !!D.settings.energy;
+  if($("plotN")) $("plotN").value = D.settings.plotN == null ? 10 : D.settings.plotN;
+  if($("echoN")) $("echoN").value = D.settings.echoN == null ? 15 : D.settings.echoN;
+  renderCards();
+  tab("cards");
+  try{ window.__bootMs = Math.round(performance.now()); }catch(e){}
+}
+function tab(name){
+  ["Cards","Chat","Sessions","Pins","World","Prompt","Set","EditCard","EditEntry","Mem"].forEach(function(k){
+    var el = $("pane" + k); if(el) el.hidden = true;
+  });
+  var map = {cards:"Cards", chat:"Chat", sessions:"Sessions", pins:"Pins", world:"World", prompt:"Prompt", set:"Set", editcard:"EditCard", editentry:"EditEntry", mem:"Mem"};
+  var el = $("pane" + map[name]);
+  if(el) el.hidden = false;
+  ["Cards","Chat","World","Prompt","Set"].forEach(function(k){
+    var b = $("tab" + k); if(b) b.classList.toggle("on", k === (name === "sessions" || name === "pins" ? "Chat" : name));
+  });
+  $("composer").hidden = name !== "chat";
+  if(name === "cards") renderCards();
+  if(name === "chat") renderChat();
+  if(name === "prompt") renderPrompt();
+  if(name === "pins") renderPins();
+  if(name === "set") renderRegex();
+  if(name === "world") renderWorld();
+  if(name === "mem") renderMem();
+  if(name === "sessions") renderSessions();
+  if($("editCardBtn")) $("editCardBtn").style.display = GROUP ? "none" : "";
+  if($("editGroupBtn")) $("editGroupBtn").style.display = GROUP ? "" : "none";
+  var whoTag = GROUP ? ("群 " + GROUP.name) : (CURRENT ? CURRENT.name : "");
+  $("sub").textContent = (D.cards.length) + " 张卡 · " + (CHAT ? "在聊 " + whoTag : "没选卡");
+  $("main").scrollTop = 0;
+}
+
+/* ---------- 卡 ---------- */
+function pickCard(){
+  if(!window.Tavern){ $("cardInfo").textContent = "这个环境不能选文件，用「粘贴 JSON」。"; return; }
+  $("cardInfo").textContent = "选一张卡……";
+  Tavern.pickCard();
+  var tries = 0;
+  var timer = setInterval(function(){
+    tries++;
+    var res = "";
+    try{ res = Tavern.cardResult(); }catch(e){}
+    if(res){
+      clearInterval(timer);
+      handleCardResult(res);
+    }
+    if(tries > 120){ clearInterval(timer); $("cardInfo").textContent = "没选到。"; }
+  }, 500);
+}
+function handleCardResult(res){
+  if(res.indexOf("cancel:") === 0){ $("cardInfo").textContent = "取消了。"; return; }
+  if(res.indexOf("err:") === 0){ $("cardInfo").textContent = "读不了：" + res.slice(4); return; }
+  if(res.indexOf("json:") === 0){
+    try{
+      var obj = JSON.parse(res.slice(5));
+      if(obj && obj.kind === "tavern_backup"){ restoreBackup(obj); return; }
+      if(obj && (obj.entries || (obj.data && obj.data.entries))) importBook(obj);
+      else previewCard(obj);
+    }catch(e){ $("cardInfo").textContent = "这张 JSON 不对：" + e.message; }
+    return;
+  }
+  if(res.indexOf("png:") === 0){
+    try{
+      var b64png = res.slice(4);
+      var card = cardFromPng(b64png);
+      if(!card){
+        var head = "";
+        try{ var bb = b64ToBytes(b64png.slice(0, 32)); head = Array.prototype.map.call(bb, function(x){ return ("0"+x.toString(16)).slice(-2); }).join(" "); }catch(e){}
+        $("cardInfo").textContent = "PNG 里没有 ccv3/chara。（读回 " + b64png.length + " 字符，头：" + head + "）";
+        return;
+      }
+      previewCard(card, b64png);
+    }catch(e){ $("cardInfo").textContent = "PNG 解不开：" + e.message; }
+  }
+}
+function pasteCard(){
+  inlineAsk("把卡 JSON 粘进来", function(txt){
+    if(!txt) return;
+    try{
+      var obj = JSON.parse(txt);
+      if(obj && (obj.entries || (obj.data && obj.data.entries))) importBook(obj);
+      else previewCard(obj);
+    }catch(e){ $("cardInfo").textContent = "JSON 不对：" + e.message; }
+  }, true);
+}
+function b64ToBytes(b64){
+  var bin = atob(b64.replace(/\s+/g,""));
+  var out = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToUtf8(bytes){
+  return new TextDecoder("utf-8").decode(bytes);
+}
+function cardFromPng(b64){
+  var b = b64ToBytes(b64);
+  if(b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4E || b[3] !== 0x47) return null;
+  var off = 8, found = {};
+  while(off + 8 <= b.length){
+    var len = (b[off]<<24 | b[off+1]<<16 | b[off+2]<<8 | b[off+3]) >>> 0;
+    var type = String.fromCharCode(b[off+4],b[off+5],b[off+6],b[off+7]);
+    var start = off + 8;
+    if(start + len > b.length) break;
+    if(type === "tEXt"){
+      var i = start;
+      while(i < start + len && b[i] !== 0) i++;
+      var keyword = bytesToUtf8(b.subarray(start, i)).toLowerCase();
+      var text = bytesToUtf8(b.subarray(i+1, start+len));
+      if(keyword === "ccv3" || keyword === "chara"){
+        if(!found[keyword]) found[keyword] = text;
+      }
+    }
+    off = start + len + 4;
+  }
+  var raw = found.ccv3 || found.chara;
+  if(!raw) return null;
+  var json = bytesToUtf8(b64ToBytes(raw));
+  return JSON.parse(json);
+}
+function normalizeCard(obj){
+  var data = obj && obj.data ? obj.data : obj;
+  var c = {
+    name: data.name || "无名",
+    description: data.description || "",
+    personality: data.personality || "",
+    scenario: data.scenario || "",
+    first_mes: data.first_mes || "",
+    mes_example: data.mes_example || "",
+    system_prompt: data.system_prompt || "",
+    post_history_instructions: data.post_history_instructions || "",
+    alternate_greetings: data.alternate_greetings || [],
+    depth_prompt: (data.extensions && data.extensions.depth_prompt) || data.depth_prompt || null,
+    tags: data.tags || [],
+    creator: data.creator || "",
+    character_version: data.character_version || "",
+    id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)
+  };
+  return c;
+}
+function addCardObj(c, pngB64){
+  D = load(); D.cards.push(c); save(D);
+  if(pngB64) makeAvatar(pngB64, c.id);
+  $("cardInfo").textContent = "收好了：" + c.name;
+  renderCards();
+  openCard(c.id);
+}
+function addCard(obj, pngB64){
+  var c;
+  try{ c = normalizeCard(obj); }catch(e){ $("cardInfo").textContent = "卡不对：" + e.message; return null; }
+  try{
+    var raw = obj && obj.data ? obj.data : obj;
+    if(raw && raw.character_book) bindBook(c, raw.character_book);
+  }catch(e){}
+  addCardObj(c, pngB64);
+  $("cardInfo").textContent = "收好了：" + c.name;
+  renderCards();
+  return c;
+}
+function previewCard(obj, pngB64){
+  var c;
+  try{ c = normalizeCard(obj); }catch(e){ $("cardInfo").textContent = "卡不对：" + e.message; return; }
+  confirmBox("收下这张卡？\n" + c.name + "\n" + String(c.description || c.scenario || "").slice(0, 80) +
+    (c.tags && c.tags.length ? "\n标签：" + c.tags.join(" / ") : ""), function(yes){
+    if(!yes) return;
+    try{
+      if(obj && (obj.data ? obj.data.character_book : obj.character_book)){
+        bindBook(c, obj.data ? obj.data.character_book : obj.character_book);
+      }
+    }catch(e){}
+    addCardObj(c, pngB64);
+    $("cardInfo").textContent = "收好了：" + c.name;
+    renderCards();
+    openCard(c.id);
+  });
+}
+function renderCards(){
+  var box = $("cardList"); if(!box) return;
+  D = load();
+  if(!D.cards.length){
+    box.innerHTML = '<div class="card" style="margin-top:4px"><b>第一次用？三步</b>' +
+      '<div class="hint" style="margin-top:8px;line-height:2">' +
+      '① 设置里填接口（地址 / Key / 模型），点「试一句」<br>' +
+      '② 这里导入一张卡（酒馆 PNG 或 JSON），先看预览再「收下」<br>' +
+      '③ 回「聊」，说第一句话</div>' +
+      '<div class="row" style="margin-top:10px"><button class="ghost" onclick="tab(\'set\')">去设置</button>' +
+      '<button class="ghost" onclick="pasteCard()">先粘一张卡</button></div></div>';
+    return;
+  }
+  var gs = (D.groups || []).map(function(g){
+    return '<div class="ccard" onclick="openGroup(\'' + g.id + '\')"><div class="n">群 · ' + esc(g.name) + '</div><div class="d">' + (g.members||[]).length + ' 人</div></div>';
+  }).join("");
+  var cq = ($("cardSearch") ? $("cardSearch").value : "").trim();
+  var cards = D.cards.filter(function(c){
+    if(!cq) return true;
+    return (c.name || "").indexOf(cq) >= 0 || (c.tags || []).some(function(x){ return x.indexOf(cq) >= 0; });
+  });
+  if(cards.length > 40 && !window.__allCards){ cards = cards.slice(0, 40); }
+  box.innerHTML = (gs ? '<div class="grid">' + gs + '</div>' : "") + '<div class="grid">' + cards.map(function(c){
+    return '<div class="ccard" onclick="openCard(\'' + c.id + '\')">' +
+      (c.avatar ? '<img class="av" src="' + c.avatar + '">' :
+        (c.avatarId ? '<img class="av" data-av="' + c.avatarId + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">' :
+        '<div class="avtxt">' + esc(String(c.name).slice(0,1)) + '</div>')) +
+      '<div class="n">' + esc(c.name) + '</div>' +
+      '<div class="d">' + esc((c.description || c.scenario || "").slice(0, 60)) + '</div>' +
+      (c.tags.length ? '<div>' + c.tags.slice(0,3).map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join("") + '</div>' : "") +
+      '</div>';
+  }).join("") + '</div>' +
+    (D.cards.length > 40 && !window.__allCards
+      ? '<div class="row" style="margin-top:10px"><button class="ghost" onclick="showAllCards()">还有更多，全展开</button></div>'
+      : '');
+  hydrateAvatars();
+}
+function saveSession(){
+  if(!SESSION) return;
+  D = load();
+  var s = (D.sessions || []).filter(function(x){ return x.id === SESSION.id; })[0];
+  if(s){ s.msgs = CHAT; s.updated = Date.now(); if(SESSION) s.turns = SESSION.turns || s.turns; save(D); }
+}
+function sessionsOf(cardId){
+  D = load();
+  return (D.sessions || []).filter(function(s){ return s.cardId === cardId; })
+    .sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+}
+function pickGreeting(card){
+  if(!card) return "……";
+  var alts = [card.first_mes || ""].concat(card.alternate_greetings || []).filter(Boolean);
+  if(!alts.length) return "（" + (card.name || "她") + " 看着你。）";
+  var n = (load().sessions || []).filter(function(s){ return s.cardId === card.id; }).length;
+  return alts[n % alts.length];
+}
+function createSession(cardId, msgs){
+  D = load(); D.sessions = D.sessions || [];
+  var s = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), cardId:cardId, msgs:msgs||[], created:Date.now()};
+  D.sessions.push(s); save(D);
+  return s;
+}
+function setSession(s){ SESSION = s; CHAT = s.msgs; window.__ctxChars = 0; }
+function showAllCards(){ window.__allCards = true; renderCards(); }
+function openCard(id){
+  D = load();
+  GROUP = null;
+  CURRENT = D.cards.filter(function(c){ return c.id === id; })[0] || null;
+  if(!CURRENT) return;
+  var list = sessionsOf(id);
+  if(!list.length){
+    var first = pickGreeting(CURRENT);
+    createSession(id, [{role:"assistant", content:first, alts:[first], alt:0, ts:Date.now()}]);
+    list = sessionsOf(id);
+  }
+  setSession(list[list.length-1]);
+  tab("chat");
+}
+function backCards(){ tab("cards"); }
+function backChat(){ tab("chat"); }
+function newChat(){
+  if(!CURRENT){ return; }
+  var first = pickGreeting(CURRENT);
+  var s = createSession(CURRENT.id, [{role:"assistant", content:first, alts:[first], alt:0, ts:Date.now()}]);
+  setSession(s);
+  tab("chat");
+}
+function openSessions(){ tab("sessions"); }
+function openPins(){ tab("pins"); }
+
+/* ---------- 群聊 ---------- */
+var GROUP = null;
+
+function newGroup(){
+  inlineAsk("群聊成员（写卡名，逗号分开）", function(names){
+    if(!names) return;
+    D = load();
+    var want = String(names).split(/[,，]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var members = D.cards.filter(function(c){ return want.indexOf(c.name) >= 0; });
+    if(members.length < 2){ $("cardInfo").textContent = "至少两张卡，名字要对得上。"; return; }
+    D.groups = D.groups || [];
+    var g = {id:"g"+Date.now().toString(36), name:members.map(function(c){ return c.name; }).join(" / "), members:members.map(function(c){ return c.id; }), order:"list", cursor:0};
+    D.groups.push(g); save(D);
+    openGroup(g.id);
+  });
+}
+function findGroup(id){ return (load().groups || []).filter(function(g){ return g.id === id; })[0] || null; }
+function openGroup(gid){
+  GROUP = findGroup(gid);
+  if(!GROUP) return;
+  CURRENT = null;
+  D = load(); D.sessions = D.sessions || [];
+  var s = D.sessions.filter(function(x){ return x.groupId === gid; })[0];
+  if(!s){
+    s = {id:"s"+Date.now().toString(36), cardId:null, groupId:gid, msgs:[], created:Date.now()};
+    D.sessions.push(s); save(D);
+  }
+  setSession(s);
+  tab("chat");
+}
+function groupMembers(){
+  D = load();
+  if(!GROUP) return [];
+  return (GROUP.members || []).map(function(id){ return D.cards.filter(function(c){ return c.id === id; })[0]; }).filter(Boolean);
+}
+function pickSpeaker(userText){
+  var ms = groupMembers();
+  if(!ms.length) return null;
+  var t = String(userText || "");
+  for(var i=0;i<ms.length;i++){
+    if(t.indexOf("@" + ms[i].name) >= 0) return ms[i];
+  }
+  if(GROUP.order === "random") return ms[Math.floor(Math.random()*ms.length)];
+  var i = (GROUP.cursor || 0) % ms.length;
+  return ms[i];
+}
+function stripSpeakerPrefix(text){
+  try{
+    var names = (groupMembers() || []).map(function(c){ return c.name; }).filter(Boolean);
+    var s = String(text || "");
+    for(var guard=0; guard<4; guard++){
+      var cut = false;
+      for(var i=0;i<names.length;i++){
+        var re = new RegExp("^\\s*" + names[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[：:]\\s*");
+        if(re.test(s)){ s = s.replace(re, ""); cut = true; }
+      }
+      if(!cut) break;
+    }
+    return s;
+  }catch(e){ return String(text || ""); }
+}
+function groupSystem(speaker, userText){
+  D = load();
+  var ms = groupMembers();
+  var pins = (D.pins || {})["g:" + GROUP.id] || [];
+  var parts = [];
+  parts.push("（这是一个群聊，在场的人： " + ms.map(function(c){ return c.name; }).join("、") + "。现在轮到 " + speaker.name + " 说话。）");
+  ms.forEach(function(c){
+    parts.push("【" + c.name + "】\n" + [c.description, c.personality, c.scenario].filter(Boolean).join("\n"));
+  });
+  if(pins.length) parts.push("（钉住的事实）\n" + pins.map(function(x){ return "- " + x; }).join("\n"));
+  var nt = (D.notes || {})[pinKey()];
+  if(nt && nt.text) parts.push("（作者备注）\n" + nt.text);
+  var gm = memPick(3);
+  if(gm.length) parts.push("（她记得的事）\n" + gm.map(function(m){ return "- " + m.s; }).join("\n"));
+  if(D.settings.langFollow !== false) parts.push(LANG_LINE);
+  parts.push(RECALL_PROTOCOL);
+  try{
+    var sc = sceneOf(), scTxt = [];
+    if(sc.time) scTxt.push("时间：" + sc.time);
+    if(sc.place) scTxt.push("地点：" + sc.place);
+    if(sc.who) scTxt.push("在场：" + sc.who);
+    if(sc.doing) scTxt.push("正在进行：" + sc.doing);
+    if(scTxt.length) parts.push("（场记）" + scTxt.join(" / "));
+  }catch(e){}
+  try{
+    if((D.settings || {}).energy){
+      var en = Number(SESSION && SESSION.energy);
+      if(isNaN(en)) en = 70;
+      var etxt = "（她今天电量：" + Math.round(en) + "/70";
+      if(en <= 20) etxt += "——想安静，可以不接话，动作多、字少；这不是冷淡，是累。";
+      else if(en <= 35) etxt += "——不太想说话，句子短一点，动作多一点；这不是冷淡，是累。";
+      etxt += "）";
+      parts.push(etxt);
+    }
+  }catch(e){}
+  try{
+    var pr = (load().pendingRecall || {})[SESSION.id];
+    if(pr && pr.lines && pr.lines.length) parts.push("（她查到的旧话）\n" + pr.lines.join("\n"));
+  }catch(e){}
+  try{
+    var rc = recallLines(userText || window.__lastUser || "");
+    if(rc.length) parts.push("（她想起的旧话）\n" + rc.join("\n"));
+  }catch(e){}
+  try{
+    var tn2 = Number(SESSION && SESSION.turns) || 0;
+    var pn2 = Number((D.settings || {}).plotN) || 0;
+    if(pn2 > 0 && tn2 > 0 && tn2 % pn2 === 0) parts.push("（这一幕聊了一阵了。给一个小推进：一个声音、一个动作，或一件没做完的事。不要总结，不要问“接下来做什么”。）");
+    var en2 = Number((D.settings || {}).echoN) || 0;
+    if(en2 > 0 && tn2 > 0 && tn2 % en2 === 0){
+      var ml = memSorted(), cold = ml.filter(function(m){ return m.layer !== "L1"; });
+      var pick = (cold.length ? cold : ml)[tn2 % Math.max(1, (cold.length ? cold : ml).length)];
+      if(pick && pick.s) parts.push("（她忽然想起一件旧事：" + pick.s.replace(/\s+/g," ").slice(0,60) + "。如果合适，可以顺口提一句；不合适就放着，别硬提。）");
+    }
+  }catch(e){}
+  try{
+    var rep = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).map(function(m){ return ((m.alts && m.alts[m.alt||0]) || m.content || "").length; });
+    if(rep.length >= 16){
+      var early = rep.slice(0, 10), recent = rep.slice(-10);
+      var ea = early.reduce(function(a,b){return a+b;},0) / early.length;
+      var ra = recent.reduce(function(a,b){return a+b;},0) / recent.length;
+      if(ea >= 80 && ra < ea * 0.6){
+        var sample = "";
+        try{
+          var earlyMsgs = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).slice(0, 10);
+          for(var si=0; si<earlyMsgs.length; si++){
+            var st = String((earlyMsgs[si].alts && earlyMsgs[si].alts[earlyMsgs[si].alt||0]) || earlyMsgs[si].content || "");
+            if(st.length >= 100){ sample = st.slice(0, 80); break; }
+          }
+        }catch(e){}
+        parts.push("（篇幅提醒：你前段平均每句约 " + Math.round(ea) + " 字，最近十句只有约 " + Math.round(ra) + " 字。" +
+          (sample ? "前段有一句是这样写的：「" + sample + "…」——照这个动作密度和细节量来，不要越写越短。" : "恢复动作和细节，不要越写越短。") + "）");
+      }
+    }
+  }catch(e){}
+  parts.push("只写 " + speaker.name + " 的动作和台词；不要替别人说话，不要写旁白总结。不要在回复开头写自己的名字或“" + speaker.name + "：”。");
+  return parts.join("\n\n");
+}
+async function sendGroup(text){
+  var speaker = pickSpeaker(text);
+  if(!speaker) throw new Error("群里没人。");
+  CHAT.push({role:"user", content:text, ts:Date.now()});
+  if(SESSION){
+    SESSION.turns = (Number(SESSION.turns) || 0) + 1;
+    try{
+      if((D.settings || {}).energy){
+        var now = Date.now();
+        var gapH = SESSION.lastTs ? (now - SESSION.lastTs) / 3600000 : 24;
+        var en0 = Number(SESSION.energy);
+        if(isNaN(en0)) en0 = 70;
+        if(gapH >= 8) en0 = 70;
+        else if(gapH > 0) en0 = Math.min(70, en0 + gapH * 2);
+        SESSION.energy = Math.max(10, Math.round(en0 - 2));
+        SESSION.lastTs = now;
+      }
+    }catch(e){}
+  }
+  saveSession();
+  D = load();
+  var msgs = [{role:"system", content: groupSystem(speaker, text)}];
+  (CHAT || []).slice(-D.settings.hist).forEach(function(m){
+    if(m.role === "assistant"){
+      var who = D.cards.filter(function(c){ return c.id === m.speaker; })[0];
+      msgs.push({role:"assistant", content:(who ? who.name + "：" : "") + ((m.alts && m.alts[m.alt||0]) || m.content || "")});
+    } else {
+      msgs.push({role:"user", content:m.content || ""});
+    }
+  });
+  window.__lastUser = text; window.__lastRetry = 0;
+  var reply = await callApi(msgs);
+  reply = stripSpeakerPrefix(applyVars(applyRegex(reply, "output")));
+  try{
+    var qm = String(reply).match(/〔查[：:]\s*([^〕]{1,40})〕/);
+    if(qm){
+      var q = qm[1].trim();
+      reply = String(reply).replace(qm[0], "").trim();
+      var ql = recallLines(q);
+      var dq = load(); dq.pendingRecall = dq.pendingRecall || {};
+      dq.pendingRecall[SESSION.id] = {q:q, lines:ql, ts:Date.now()};
+      save(dq);
+      $("chatHint").textContent = "她查了「" + q + "」：" + (ql.length ? ("翻到 " + ql.length + " 条，下一轮给她看") : "没翻到");
+    }
+  }catch(e){}
+  try{
+    if(D.settings.dedup !== false){
+      var dup = isDuplicate(reply), opDup = openingDuplicate(reply), ooc = oocIssues(reply);
+      var reason = "";
+      if(ooc) reason = "（这一句出戏了：" + ooc + "。用角色身份重写，不要提 AI、系统、提示词，也不要跳出故事。）";
+      else if(opDup) reason = "（这一句的开头和前面太像了。换一个开头动作，别用同样的起手。）";
+      else if(dup >= 0.55) reason = "（这一句和前面太像了，相似度 " + Math.round(dup*100) + "%。重写一句：换开头、换动作，别重复上一句的句式和动作。）";
+      if(reason){
+        var rmsgs = msgs.concat([{role:"assistant", content:reply}, {role:"system", content:reason}]);
+        var r2 = applyVars(applyRegex(await callApi(rmsgs), "output"));
+        r2 = stripSpeakerPrefix(r2);
+        if(String(r2).trim() && !oocIssues(r2) && !openingDuplicate(r2) && isDuplicate(r2) < Math.max(dup, 0.55)){
+          reply = r2; window.__lastRetry = ooc ? 100 : (opDup ? 90 : Math.round(dup*100));
+        }
+      }
+    }
+  }catch(e){}
+  CHAT.push({role:"assistant", speaker:speaker.id, content:reply, alts:[reply], alt:0, ts:Date.now()});
+  saveSession();
+  try{
+    var dp = load();
+    if(dp.pendingRecall && SESSION && dp.pendingRecall[SESSION.id]){ delete dp.pendingRecall[SESSION.id]; save(dp); }
+  }catch(e){}
+  D = load(); GROUP = findGroup(GROUP.id);
+  GROUP.cursor = ((GROUP.cursor || 0) + 1) % Math.max(1, groupMembers().length);
+  var all = load(); (all.groups || []).forEach(function(g){ if(g.id === GROUP.id) g.cursor = GROUP.cursor; }); save(all);
+}
+
+/* ---------- 会话 ---------- */
+function renderSessions(){
+  var box = $("sessionList"); if(!box) return;
+  D = load();
+  var list = (D.sessions || []).slice().sort(function(a,b){
+    if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+    return (b.updated||b.created||0)-(a.updated||a.created||0);
+  });
+  var q = ($("sessSearch") ? $("sessSearch").value : "").trim();
+  if(q){
+    list = list.filter(function(s){
+      var card = D.cards.filter(function(c){ return c.id === s.cardId; })[0];
+      var hay = (card ? card.name : "") + (s.title || "") + "\n" + (s.msgs || []).slice(-40).map(function(m){ return m.content || ""; }).join("\n");
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  if(!list.length){ box.innerHTML = '<div class="hint">' + (q ? "没找到。" : "还没有会话。") + '</div>'; return; }
+  var html = "", lastKey = "";
+  list.forEach(function(s){
+    var c = D.cards.filter(function(x){ return x.id === s.cardId; })[0];
+    var g = s.groupId ? (D.groups || []).filter(function(x){ return x.id === s.groupId; })[0] : null;
+    var key = g ? ("g:" + g.id) : ("c:" + s.cardId);
+    if(key !== lastKey){
+      lastKey = key;
+      var groupName = g ? ("群 · " + g.name) : (c ? c.name : "?");
+      var count = list.filter(function(x){ return g ? x.groupId === g.id : (!x.groupId && x.cardId === s.cardId); }).length;
+      var closed = SESS_CLOSED[key];
+      html += '<div class="hint" style="margin:12px 2px 4px;cursor:pointer" onclick="toggleSessGroup(\'' + key.replace(/'/g, "\\'") + '\')">' +
+        (closed ? "▸ " : "▾ ") + esc(groupName) + " · " + count + ' 段</div>';
+    }
+    if(SESS_CLOSED[key]) return;
+    var msgs = s.msgs || [];
+    var cur = SESSION && SESSION.id === s.id;
+    html += '<div class="seg"><span class="nm">' + (cur ? "● " : "") + (s.pinned ? "📌 " : "") + esc(s.title || ("第 " + (msgs.length) + " 条")) + '</span>' +
+      '<span class="ln">' + msgs.length + " 条</span>" +
+      '<span class="pill ' + (cur ? "on" : "") + '" onclick="openSession(\'' + s.id + '\')">打开</span>' +
+      '<span class="pill" onclick="pinSession(\'' + s.id + '\')">' + (s.pinned ? "取消置顶" : "置顶") + '</span>' +
+      '<span class="pill" onclick="renameSession(\'' + s.id + '\')">改名</span>' +
+      '<span class="pill" onclick="delSession(\'' + s.id + '\')">删</span></div>';
+  });
+  box.innerHTML = html;
+}
+var SESS_CLOSED = {};
+function toggleSessGroup(key){ SESS_CLOSED[key] = !SESS_CLOSED[key]; renderSessions(); }
+function openSession(sid){
+  D = load();
+  var s = (D.sessions || []).filter(function(x){ return x.id === sid; })[0];
+  if(!s) return;
+  CURRENT = D.cards.filter(function(c){ return c.id === s.cardId; })[0] || CURRENT;
+  GROUP = s.groupId ? findGroup(s.groupId) : null;
+  setSession(s);
+  tab("chat");
+}
+function delSession(sid){
+  D = load();
+  D.sessions = (D.sessions || []).filter(function(s){ return s.id !== sid; });
+  save(D);
+  if(SESSION && SESSION.id === sid){ SESSION = null; CHAT = null; tab("cards"); return; }
+  renderSessions();
+}
+function branch(i){
+  if(!CHAT) return;
+  var copy = CHAT.slice(0, i+1).map(function(m){ return JSON.parse(JSON.stringify(m)); });
+  var s;
+  if(GROUP){
+    s = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), cardId:null, groupId:GROUP.id, msgs:copy, created:Date.now()};
+    D = load(); D.sessions = D.sessions || []; D.sessions.push(s); save(D);
+  } else {
+    s = createSession(CURRENT.id, copy);
+  }
+  setSession(s);
+  tab("chat");
+  $("chatHint").textContent = "分了一条支，从第 " + (i+1) + " 条接下去。";
+}
+
+/* ---------- 钉住 ---------- */
+function pinKey(){
+  if(GROUP) return "g:" + GROUP.id;
+  return CURRENT ? CURRENT.id : "";
+}
+function renderPins(){
+  D = load();
+  var pins = (D.pins = D.pins || {});
+  var mine = pins[pinKey()] || [];
+  var notes = (D.notes = D.notes || {});
+  var nt = notes[pinKey()] || {text:"", depth:1};
+  if($("grpEditRow")) $("grpEditRow").style.display = GROUP ? "" : "none";
+  if($("grpOrderRow")) $("grpOrderRow").style.display = GROUP ? "" : "none";
+  if($("groupOrder")){
+    $("groupOrder").style.display = GROUP ? "" : "none";
+    $("groupOrder").value = GROUP ? (GROUP.order || "list") : "list";
+  }
+  var sc = sceneOf();
+  if($("scTime")) $("scTime").value = sc.time || "";
+  if($("scPlace")) $("scPlace").value = sc.place || "";
+  if($("scWho")) $("scWho").value = sc.who || "";
+  if($("scDoing")) $("scDoing").value = sc.doing || "";
+  $("noteText").value = nt.text || "";
+  $("noteDepth").value = nt.depth == null ? 1 : nt.depth;
+  $("pinList").innerHTML = mine.length ? mine.map(function(p, i){
+    return '<div class="seg"><span class="nm">' + esc(p) + '</span><button class="ghost" onclick="delPin(' + i + ')">去掉</button></div>';
+  }).join("") : '<div class="hint">还没钉。</div>';
+}
+function addPin(){
+  var v = ($("pinInput").value || "").trim();
+  if(!v || (!CURRENT && !GROUP)) return;
+  D = load(); D.pins = D.pins || {};
+  var k = pinKey();
+  var mine = D.pins[k] = D.pins[k] || [];
+  if(mine.length >= 3){ alert("最多钉 3 条。"); return; }
+  mine.push(v); save(D);
+  $("pinInput").value = "";
+  renderPins();
+}
+function editGroupMembers(){
+  if(!GROUP) return;
+  D = load();
+  var names = D.cards.map(function(c){ return c.name; }).join("、");
+  inlineAsk("成员名字（逗号分开，至少 2 个）\n现在有：" + names, function(v){
+    if(!v) return;
+    D = load();
+    var want = String(v).split(/[,，]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var members = D.cards.filter(function(c){ return want.indexOf(c.name) >= 0; });
+    if(members.length < 2){ $("sub").textContent = "至少要两个对得上的名字。"; return; }
+    (D.groups || []).forEach(function(g){
+      if(g.id !== GROUP.id) return;
+      g.members = members.map(function(c){ return c.id; });
+      g.name = members.map(function(c){ return c.name; }).join(" / ");
+      g.cursor = 0;
+      GROUP = g;
+    });
+    save(D);
+    renderPins();
+    $("sub").textContent = "成员改好了";
+  });
+}
+function saveGroupOrder(){
+  if(!GROUP) return;
+  D = load();
+  (D.groups || []).forEach(function(g){ if(g.id === GROUP.id) g.order = $("groupOrder").value; });
+  save(D);
+  GROUP.order = $("groupOrder").value;
+  $("sub").textContent = (GROUP.order === "random" ? "随机发言" : "按顺序发言");
+}
+function saveNote(){
+  if(!CURRENT && !GROUP) return;
+  D = load(); D.notes = D.notes || {};
+  D.notes[pinKey()] = {text:($("noteText").value || "").trim(), depth:Number($("noteDepth").value) || 0};
+  save(D); $("sub").textContent = "作者备注存好了";
+}
+function delPin(i){
+  D = load(); D.pins = D.pins || {};
+  var mine = D.pins[pinKey()] || [];
+  mine.splice(i, 1); save(D);
+  renderPins();
+}
+
+/* ---------- 她的记忆：五档冷热（从 AI 的家搬来） ---------- */
+var MEM_DAY = 86400000;
+var MEM_NAME = {L1:"热", L2:"温", L3:"冷", L5:"归档"};
+var MEM_QUOTA = {L1:40, L2:70, L3:120, L5:150};
+function memKey(){ return GROUP ? ("g:" + GROUP.id) : (CURRENT ? CURRENT.id : ""); }
+function memType(m){
+  var s = String(m.s || "");
+  if(/吵架|冲突|误解|伤害|背叛|害怕|怕|哭|死|离开|失去|恨|道歉|对不起/.test(s)) return "neg";
+  if(/喜欢|爱|约定|答应|礼物|陪|救|谢谢|告白|结婚|一起|回来/.test(s)) return "pos";
+  return "neu";
+}
+function memLayer(m){
+  if(m.archived) return "L5";
+  if(m.anchor) return "L1";                    // 永久层：锚住的，不掉
+  var days = (Date.now() - (Number(m.last) || Number(m.ts) || Date.now())) / MEM_DAY;
+  var heat = Number(m.heat) || 0;
+  // 火羽的差异化衰减：创伤 35 次一档、正向 25、中性 20
+  var rate = memType(m) === "neg" ? 35 : (memType(m) === "pos" ? 25 : 20);
+  var eff = days * (20 / rate);
+  if(eff <= 14 || heat >= 6) return "L1";
+  if(eff <= 60) return "L2";
+  if(eff <= 180) return "L3";
+  return "L5";
+}
+function memNormalize(list){
+  (list || []).forEach(function(m){
+    if(typeof m.heat !== "number") m.heat = 1;
+    if(typeof m.hits !== "number") m.hits = 0;
+    if(!m.last) m.last = m.ts || Date.now();
+    if(!m.archived) m.layer = memLayer(m);
+  });
+  return list || [];
+}
+function memCap(list){
+  list = memNormalize(list);
+  ["L1","L2","L3","L5"].forEach(function(layer){
+    var inLayer = list.filter(function(m){ return !m.archived && m.layer === layer; });
+    var over = inLayer.length - (MEM_QUOTA[layer] || 999);
+    if(over <= 0) return;
+    inLayer.sort(function(a,b){ return (Number(b.ts)||0) - (Number(a.ts)||0); });
+    inLayer.slice(MEM_QUOTA[layer]).forEach(function(m){
+      if(layer === "L5"){ m.archived = true; m.layer = "L5"; }
+      else m.layer = {L1:"L2",L2:"L3",L3:"L5"}[layer];
+    });
+  });
+  return list;
+}
+function memArchive(list){
+  var moved = (list || []).filter(function(m){ return m.archived; });
+  if(!moved.length) return;
+  var d = load(); d.archive = d.archive || [];
+  var seen = {};
+  d.archive.forEach(function(a){ seen[a.ts + "|" + a.s] = 1; });
+  moved.forEach(function(m){
+    var k = m.ts + "|" + m.s;
+    if(!seen[k]){ seen[k] = 1; d.archive.push({t:m.t, s:m.s, ts:m.ts, tags:[], key:memKey()}); }
+  });
+  d.archive = d.archive.slice(-800);
+  save(d);
+} 
+function memListOf(){ return memNormalize((load().memories || {})[memKey()] || []); }
+function memRank(m){ return m.layer === "L1" ? 3 : m.layer === "L2" ? 2 : m.layer === "L3" ? 1 : 0; }
+function memSorted(){
+  return memListOf().slice().sort(function(a,b){
+    return memRank(b) - memRank(a) || (Number(b.heat)||0) - (Number(a.heat)||0) || (Number(b.last)||0) - (Number(a.last)||0);
+  });
+}
+function wakeArchived(queryText){
+  try{
+    var s = String(queryText || "").replace(/\s+/g, "");
+    if(s.length < 2) return null;
+    var d = load(); d.archive = d.archive || [];
+    var key = memKey();
+    var best = null, bestHit = 0;
+    d.archive.forEach(function(a, i){
+      if(a.key && a.key !== key) return;
+      var txt = String(a.s || "");
+      var hit = 0;
+      for(var k=0;k<s.length-1;k++){
+        var bg = s.slice(k, k+2);
+        if(bg.trim() && txt.indexOf(bg) >= 0) hit++;
+      }
+      if(hit > bestHit){ bestHit = hit; best = {a:a, i:i}; }
+    });
+    if(!best || bestHit < 3) return null;
+    d.archive.splice(best.i, 1);
+    d.memories = d.memories || {};
+    d.memories[key] = d.memories[key] || [];
+    d.memories[key].push({s:best.a.s, t:best.a.t, ts:best.a.ts, hits:0, heat:4, last:Date.now(), layer:"L2"});
+    save(d);
+    return best.a.s;
+  }catch(e){ return null; }
+}
+function memPick(n){
+  var list = memSorted();
+  if(!list.length) return [];
+  n = Math.max(1, Number(n) || 3);
+  var hot = list.filter(function(m){ return m.layer === "L1"; }).slice(0, n);
+  var rest = list.filter(function(m){ return m.layer !== "L1"; });
+  var out = hot.slice();
+  // 热的不够就补温/冷；热的够了也带一条冷的“巡检”
+  if(out.length < n){
+    out = out.concat(rest.slice(0, n - out.length));
+  }else if(rest.length){
+    out = out.slice(0, n - 1).concat([rest[0]]);
+  }
+  return out;
+}
+function markMemHits(text){
+  try{
+    var s = String(text || "");
+    if(!s) return;
+    var list = memListOf(), changed = false;
+    list.forEach(function(m){
+      if(!m.s) return;
+      var hit = 0;
+      for(var i=0;i<m.s.length-1 && hit<2;i++){
+        var bg = m.s.slice(i, i+2);
+        if(bg.trim() && s.indexOf(bg) >= 0) hit++;
+      }
+      if(hit >= 2 || (hit >= 1 && String(m.s).length <= 8)){
+        m.hits = (Number(m.hits)||0) + 1;
+        m.heat = (Number(m.heat)||0) + 1;
+        m.last = Date.now();
+        m.layer = memLayer(m);
+        changed = true;
+      }
+    });
+    if(changed){ saveMemList(list); }
+  }catch(e){}
+}
+function saveMemList(list){
+  D = load(); D.memories = D.memories || {};
+  list = memCap(list);
+  var kept = list.filter(function(m){ return !m.archived; });
+  D.memories[memKey()] = kept;
+  save(D);
+  memArchive(list);
+}
+function migrateMemTiers(){
+  try{
+    var d = load(); var todo = false;
+    Object.keys(d.memories || {}).forEach(function(k){
+      var before = JSON.stringify(d.memories[k]);
+      d.memories[k] = memCap(d.memories[k]);
+      if(JSON.stringify(d.memories[k]) !== before) todo = true;
+    });
+    if(todo) save(d);
+    Object.keys(d.memories || {}).forEach(function(k){ memArchive(d.memories[k]); });
+  }catch(e){}
+}
+function renderMem(){
+  var list = memListOf();
+  var box = $("memList");
+  var cnt = {L1:0, L2:0, L3:0, L5:0};
+  list.forEach(function(m){ cnt[memLayer(m)] = (cnt[memLayer(m)]||0) + 1; });
+  $("memInfo").textContent = list.length ? ("热 " + cnt.L1 + " · 温 " + cnt.L2 + " · 冷 " + cnt.L3 + " · 归档 " + cnt.L5) : "还没有记忆。聊一段，压一次。";
+  var sorted = memSorted();
+  box.innerHTML = sorted.length ? sorted.map(function(m){
+    var idx = memListOf().indexOf(m);
+    return '<div class="seg"><span class="nm">' + esc(m.s) + '</span>' +
+      '<span class="ln">' + (MEM_NAME[memLayer(m)] || "") + ' · ' + (m.hits ? ("想起 " + m.hits + " 次") : esc(m.t || "")) + '</span>' +
+      '<span class="pill" onclick="delMem(' + idx + ')">删</span></div>';
+  }).join("") : '<div class="hint" style="padding:8px 4px">空的。</div>';
+}
+function openMem(){ renderMem(); tab("mem"); }
+function addMem(){
+  inlineAsk("她记住了一句什么？", function(s){
+    if(!s) return;
+    var list = memListOf();
+    list.push({s:s, t:"手工"});
+    saveMemList(list); renderMem();
+  });
+}
+function delMem(i){
+  var list = memListOf();
+  list.splice(i, 1);
+  saveMemList(list); renderMem();
+}
+function sessionSummary(){
+  var s = (load().sessions || []).filter(function(x){ return x.id === SESSION.id; })[0];
+  return (s && s.summary) || "";
+}
+async function foldSession(force){
+  if(!SESSION || !CHAT) return false;
+  var over = CHAT.length - 300;
+  if(!force && over <= 0) return false;
+  var cut = force ? Math.max(20, Math.floor(CHAT.length / 2)) : over + 100;
+  if(cut < 10) return false;
+  var old = CHAT.slice(0, cut);
+  var lines = old.map(function(m){
+    var who = m.role === "assistant" ? (CURRENT ? CURRENT.name : "她") : (load().settings.userName || "你");
+    return who + "：" + ((m.alts && m.alts[m.alt||0]) || m.content || "");
+  }).join("\n");
+  $("chatHint").textContent = "把早些时候的 " + cut + " 条压起来……";
+  try{
+    var reply = await callApi([
+      {role:"system", content:"把下面这段较早的对话压成不超过 6 条事实，一行一条，不写感受。必须优先保留：人物关系、物品是谁的、约定过什么、还没做完的事、时间地点。宁可少写，也别漏归属和约定。"},
+      {role:"user", content:lines}
+    ]);
+    var sum = String(reply).trim();
+    if(!sum) throw new Error("没压出东西");
+    D = load();
+    var s = (D.sessions || []).filter(function(x){ return x.id === SESSION.id; })[0];
+    if(!s) return false;
+    s.summary = String(s.summary || "") + (s.summary ? "\n" : "") + sum;
+    s.msgs = CHAT.slice(cut);
+    save(D);
+    SESSION = s; CHAT = s.msgs;
+    try{ window.__ctxChars = buildMessages("").reduce(function(n,m){return n+String(m.content||"").length;},0); }catch(e){}
+    renderChat();
+    $("chatHint").textContent = "折叠了 " + cut + " 条，旧的压成摘要；柜子里的记忆不受影响。";
+    return true;
+  }catch(e){ $("chatHint").innerHTML = '<span class="bad">折叠失败：' + esc(e.message) + '</span>'; return false; }
+}
+function maybeFold(){
+  try{
+    if((load().settings || {}).autoTidy === false) return;
+    if(!SESSION || !CHAT) return;
+    if(CHAT.length > 300 && !window.__folding){
+      window.__folding = true;
+      foldSession(false).finally(function(){ window.__folding = false; });
+    }
+  }catch(e){}
+}
+async function updateScene(){
+  try{
+    if(window.__sceneBusy) return;
+    if(!SESSION || !CHAT || CHAT.length < 3) return;
+    window.__sceneBusy = true;
+    D = load();
+    var lines = CHAT.slice(-12).map(function(m){
+      var who = m.role === "assistant" ? (CURRENT ? CURRENT.name : "她") : (D.settings.userName || "你");
+      return who + "：" + ((m.alts && m.alts[m.alt||0]) || m.content || "");
+    }).join("\n");
+    var reply = await callApi([
+      {role:"system", content:"根据下面这段对话，更新场记。只输出四行，不要别的：\n时间：……\n地点：……\n在场：……\n进行中：……"},
+      {role:"user", content:lines}
+    ]);
+    var out = {time:"", place:"", who:"", doing:""};
+    String(reply).split("\n").forEach(function(l){
+      l = l.trim();
+      if(/^时间[：:]/.test(l)) out.time = l.replace(/^时间[：:]\s*/, "");
+      else if(/^地点[：:]/.test(l)) out.place = l.replace(/^地点[：:]\s*/, "");
+      else if(/^在场[：:]/.test(l)) out.who = l.replace(/^在场[：:]\s*/, "");
+      else if(/^进行中[：:]/.test(l)) out.doing = l.replace(/^进行中[：:]\s*/, "");
+    });
+    if(out.time || out.place || out.who || out.doing){
+      D = load(); D.scenes = D.scenes || {};
+      D.scenes[pinKey()] = out;
+      save(D);
+      if($("scTime")){ $("scTime").value = out.time; $("scPlace").value = out.place; $("scWho").value = out.who; $("scDoing").value = out.doing; }
+      try{ window.__ctxChars = 0; }catch(e){}
+      $("sub").textContent = "场记自动更新了：" + (out.time || out.place || out.doing || "");
+    }
+  }catch(e){}finally{ window.__sceneBusy = false; }
+}
+function maybeAutoScene(){
+  try{
+    var n = Number((load().settings || {}).autoScene) || 0;
+    if(n <= 0 || !CHAT) return;
+    var turns = Number(SESSION && SESSION.turns) || CHAT.filter(function(m){ return m.role === "user"; }).length;
+    if(turns > 0 && turns % n === 0) updateScene();
+  }catch(e){}
+}
+function dupScore(a, b){
+  try{
+    function grams(s){
+      s = String(s || "").replace(/\s+/g, "");
+      var out = {};
+      for(var i=0;i<s.length-1;i++) out[s.slice(i,i+2)] = 1;
+      return out;
+    }
+    var ga = grams(a), gb = grams(b), inter = 0, na = 0;
+    Object.keys(ga).forEach(function(k){ na++; if(gb[k]) inter++; });
+    if(!na) return 0;
+    return inter / na;
+  }catch(e){ return 0; }
+}
+function oocIssues(text){
+  var s = String(text || "");
+  var pats = [
+    /作为(?:一个)?(?:AI|人工智能|语言模型|助手|模型)/,
+    /我(?:只)?是(?:一个)?(?:AI|人工智能|语言模型|程序)/,
+    /(?:系统|提示词|prompt|开发者|训练数据|底层设定).{0,12}(?:告诉|要求|让我|规定|不允许|设定)/i,
+    /(?:OOC|出戏|打破第四面墙)/
+  ];
+  for(var i=0;i<pats.length;i++){ if(pats[i].test(s)) return "跳出角色或讨论系统"; }
+  return "";
+}
+function replyOpening(text){
+  var s = String(text || "").trim();
+  var m = s.match(/^[（(]([^）)]{1,20})[）)]/);
+  if(m) return m[1];
+  return s.slice(0, 8);
+}
+function openingDuplicate(reply){
+  try{
+    var op = replyOpening(reply);
+    if(!op) return false;
+    var prev = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).slice(-5);
+    for(var i=0;i<prev.length;i++){
+      var txt = String((prev[i].alts && prev[i].alts[prev[i].alt||0]) || prev[i].content || "");
+      if(replyOpening(txt) === op) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function isDuplicate(reply){
+  try{
+    var prev = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).slice(-5);
+    var max = 0;
+    prev.forEach(function(m){
+      var txt = String((m.alts && m.alts[m.alt||0]) || m.content || "");
+      max = Math.max(max, dupScore(reply, txt));
+    });
+    return max;
+  }catch(e){ return 0; }
+}
+function maybeAutoSum(){
+  try{
+    if((load().settings || {}).autoTidy === false) return;
+    if(GROUP) return;
+    var n = Number((load().settings || {}).autoSum) || 0;
+    if(n <= 0 || !CHAT) return;
+    var replies = Number(SESSION && SESSION.turns) || CHAT.filter(function(m){ return m.role === "user"; }).length;
+    if(replies > 0 && replies % n === 0 && !window.__summing){
+      window.__summing = true;
+      summarizeNow().finally(function(){ window.__summing = false; });
+    }
+  }catch(e){}
+}
+async function summarizeNow(){
+  if(!CHAT || CHAT.length < 2){ $("memInfo").textContent = "先聊几句。"; return; }
+  $("memInfo").textContent = "压着……";
+  var D0 = load();
+  var lines = CHAT.slice(-24).map(function(m){
+    var who = m.role === "assistant"
+      ? ((D0.cards.filter(function(c){ return c.id === m.speaker; })[0] || {}).name || (CURRENT ? CURRENT.name : "她"))
+      : (D0.settings.userName || "你");
+    return who + "：" + ((m.alts && m.alts[m.alt||0]) || m.content || "");
+  }).join("\n");
+  try{
+    var reply = await callApi([
+      {role:"system", content:"把下面这段对话里值得长期记住的事实，压成最多 5 条短句，一行一条，不要编号，不要写感受和气氛。必须优先保留：人物关系、物品是谁的、约定过什么、还没做完的事、时间地点。"},
+      {role:"user", content:lines}
+    ]);
+    var arr = String(reply).split("\n").map(function(x){ return x.replace(/^[-*·\d.、\s]+/,"").trim(); }).filter(function(x){ return x.length > 2; }).slice(0,5);
+    if(!arr.length) throw new Error("没压出东西");
+    var list = memListOf();
+    arr.forEach(function(s){ list.push({s:s, t:"摘要"}); });
+    saveMemList(list); renderMem();
+  }catch(e){ $("memInfo").textContent = "没压成：" + e.message; }
+}
+
+/* ---------- 头像存储（大图/动图走 IndexedDB） ---------- */
+function idbOpen(){
+  return new Promise(function(res, rej){
+    var r = indexedDB.open("tavern", 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
+  });
+}
+async function idbPut(k, v){
+  var db = await idbOpen();
+  return new Promise(function(res, rej){
+    var tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(v, k);
+    tx.oncomplete = function(){ res(); };
+    tx.onerror = function(){ rej(tx.error); };
+  });
+}
+async function idbGet(k){
+  var db = await idbOpen();
+  return new Promise(function(res, rej){
+    var tx = db.transaction("kv", "readonly");
+    var q = tx.objectStore("kv").get(k);
+    q.onsuccess = function(){ res(q.result); };
+    q.onerror = function(){ rej(q.error); };
+  });
+}
+function isApng(b64){
+  try{
+    var b = b64ToBytes(b64), off = 8;
+    while(off + 8 <= b.length){
+      var len = (b[off]<<24 | b[off+1]<<16 | b[off+2]<<8 | b[off+3]) >>> 0;
+      var type = String.fromCharCode(b[off+4], b[off+5], b[off+6], b[off+7]);
+      if(type === "acTL") return true;
+      off += 12 + len;
+    }
+  }catch(e){}
+  return false;
+}
+async function hydrateAvatars(){
+  var imgs = document.querySelectorAll("img[data-av]");
+  for(var i=0;i<imgs.length;i++){
+    var el = imgs[i], key = el.getAttribute("data-av");
+    try{
+      var url = await idbGet(key);
+      if(url) el.src = url;
+    }catch(e){}
+  }
+}
+/* ---------- 卡的头像 ---------- */
+async function makeAvatar(b64, cardId){
+  try{
+    if(isApng(b64) && b64.length < 1600000){
+      var key = "av:" + cardId;
+      await idbPut(key, "data:image/png;base64," + b64);
+      D = load();
+      var cc = D.cards.filter(function(x){ return x.id === cardId; })[0];
+      if(cc){ cc.avatarId = key; delete cc.avatar; save(D); renderCards(); setTimeout(hydrateAvatars, 400); setTimeout(hydrateAvatars, 1200); }
+      return;
+    }
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var size = 256;
+        var cv = document.createElement("canvas");
+        cv.width = size; cv.height = size;
+        var ctx = cv.getContext("2d");
+        var s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, size, size);
+        var url = cv.toDataURL("image/jpeg", 0.82);
+        D = load();
+        var c = D.cards.filter(function(x){ return x.id === cardId; })[0];
+        if(c){ c.avatar = url; save(D); renderCards(); }
+      }catch(e){}
+    };
+    img.src = "data:image/png;base64," + b64;
+  }catch(e){}
+}
+
+/* ---------- 导出 / 互通 ---------- */
+function cardToV3(c){
+  return {
+    spec: "chara_card_v3", spec_version: "3.0",
+    data: {
+      name: c.name, description: c.description || "", personality: c.personality || "",
+      scenario: c.scenario || "", first_mes: c.first_mes || "", mes_example: c.mes_example || "",
+      system_prompt: c.system_prompt || "", post_history_instructions: c.post_history_instructions || "",
+    depth_prompt: c.depth_prompt || null,
+      alternate_greetings: c.alternate_greetings || [], depth_prompt: c.depth_prompt || null, tags: c.tags || [],
+      creator: c.creator || "tavern", character_version: c.character_version || ""
+    }
+  };
+}
+function copyOut(txt, msg){
+  try{
+    if(window.Tavern && Tavern.copyText){ Tavern.copyText(txt); $("sub").textContent = msg + "（已复制）"; }
+    else { $("sub").textContent = msg; }
+  }catch(e){ $("sub").textContent = msg; }
+}
+function exportCard(){
+  if(!EDIT_CARD) return;
+  var txt = JSON.stringify(cardToV3(EDIT_CARD), null, 2);
+  copyOut(txt, "卡已导出");
+}
+function exportChat(){
+  D = load();
+  if(!SESSION){ $("sub").textContent = "没有打开的会话。"; return; }
+  var lines = [];
+  lines.push(JSON.stringify({user_name: D.settings.userName || "你", character_name: CURRENT ? CURRENT.name : "group", create_date: new Date().toISOString()}));
+  (SESSION.msgs || []).forEach(function(m){
+    var txt = (m.alts && m.alts[m.alt||0]) || m.content || "";
+    lines.push(JSON.stringify({name: m.role === "assistant" ? (CURRENT ? CURRENT.name : "她") : (D.settings.userName || "你"),
+      is_user: m.role !== "assistant", mes: txt, send_date: new Date(m.ts || Date.now()).toISOString()}));
+  });
+  copyOut(lines.join("\n"), "会话已导出");
+}
+function pinSession(sid){
+  D = load();
+  (D.sessions || []).forEach(function(s){ if(s.id === sid) s.pinned = !s.pinned; });
+  save(D);
+  renderSessions();
+}
+function renameSession(sid){
+  D = load();
+  var s = (D.sessions || []).filter(function(x){ return x.id === sid; })[0];
+  if(!s) return;
+  inlineAsk("这段会话叫什么？", function(name){
+    if(!name) return;
+    D = load();
+    var x = (D.sessions || []).filter(function(y){ return y.id === sid; })[0];
+    if(x){ x.title = name; save(D); }
+    renderSessions();
+  });
+}
+function delBook(bid){
+  D = load();
+  var b = (D.books || []).filter(function(x){ return x.id === bid; })[0];
+  inlineAsk("删掉整本「" + (b ? b.name : "") + "」？", function(v){
+    if(!v) return;
+    D = load();
+    D.books = (D.books || []).filter(function(x){ return x.id !== bid; });
+    save(D); renderWorld();
+  });
+}
+
+/* ---------- 她自己的“找” ---------- */
+var RECALL_EXPAND = [
+  {k:["毛病","问题","故障","怎么了","怎么回事"], v:["坏","修","堵","漏","响","断","裂","熄火"]},
+  {k:["钱","价格","费用","多少钱","收费"], v:["钱","价","收","付","免费","账单"]},
+  {k:["名字","叫什么","称呼"], v:["叫","名字","称呼"]},
+  {k:["时间","几点","多久","什么时候"], v:["点","时间","天","小时","分钟","夜"]},
+  {k:["地点","哪里","在哪"], v:["地方","店","铺","屋","门","街","路"]},
+  {k:["关系","什么关系","认识"], v:["朋友","队","伙伴","认识","关系"]},
+  {k:["害怕","怕","担心"], v:["怕","怕黑","担心","不敢"]},
+  {k:["喜欢","爱","在意"], v:["喜欢","爱","在意","心疼"]}
+];
+function expandQuery(s){
+  var out = [];
+  try{
+    RECALL_EXPAND.forEach(function(g){
+      var hit = g.k.some(function(k){ return s.indexOf(k) >= 0; });
+      if(hit) g.v.forEach(function(v){ if(out.indexOf(v) < 0) out.push(v); });
+    });
+  }catch(e){}
+  return out;
+}
+var RECALL_CACHE = {key:"", docs:null, df:null, avgdl:1, tf:null};
+function rGrams(s){
+  s = String(s || "").replace(/\s+/g, "").toLowerCase();
+  var out = [], seen = {};
+  for(var i=0;i<s.length-1;i++){
+    var bg = s.slice(i, i+2);
+    if(!/[0-9a-z\u4e00-\u9fff]/.test(bg)) continue;
+    if(seen[bg]) continue;
+    seen[bg] = 1; out.push(bg);
+  }
+  return out;
+}
+function rCount(s){
+  var g = rGrams(s), m = {};
+  g.forEach(function(x){ m[x] = (m[x]||0) + 1; });
+  return m;
+}
+function recallIndex(docs){
+  var key = (SESSION ? SESSION.id : "") + ":" + (CHAT ? CHAT.length : 0) + ":" + docs.length;
+  if(RECALL_CACHE.key === key) return RECALL_CACHE;
+  var df = {}, total = 0, docsTok = [], sumdl = 0;
+  docs.forEach(function(d){
+    var c = rCount(d.txt), dl = 0;
+    Object.keys(c).forEach(function(k){ dl += c[k]; if(!df[k]) df[k] = 0; df[k]++; });
+    docsTok.push({c:c, dl:dl});
+    sumdl += dl;
+  });
+  RECALL_CACHE = {key:key, docs:docs, df:df, avgdl: docs.length ? sumdl / docs.length : 1, tf:docsTok};
+  return RECALL_CACHE;
+}
+function recallLines(userText){
+  try{
+    var n = Number((load().settings || {}).recall);
+    if(!n || !CHAT || CHAT.length < 4) return [];
+    var raw = String(userText || "").replace(/\s+/g, "");
+    if(raw.length < 2) return [];
+    var recent = 8, floor = Math.max(0, CHAT.length - 800);
+    var docs = [];
+    CHAT.forEach(function(m, i){
+      if(i >= CHAT.length - recent || i < floor) return;
+      var txt = String((m.alts && m.alts[m.alt||0]) || m.content || "");
+      if(txt.length < 2) return;
+      docs.push({i:i, m:m, txt:txt});
+    });
+    if(!docs.length) return [];
+    var woke = wakeArchived(raw);
+    var idx = recallIndex(docs);
+    var q = rGrams(raw);
+    if(!q.length) return [];
+    var total = docs.length;
+    // BM25
+    var bm = [];
+    docs.forEach(function(d, di){
+      var c = idx.tf[di].c, dl = idx.tf[di].dl, s = 0;
+      q.forEach(function(tok){
+        var f = c[tok] || 0;
+        if(!f) return;
+        var idf = Math.log(1 + (total - (idx.df[tok]||0) + 0.5) / ((idx.df[tok]||0) + 0.5));
+        s += idf * (f * 2.5) / (f + 1.5 * (1 - 0.75 + 0.75 * dl / Math.max(1, idx.avgdl)));
+      });
+      if(s > 0){
+        var head = d.txt.slice(0, 16);
+        for(var qi=0; qi<q.length; qi++){ if(head.indexOf(q[qi]) >= 0){ s *= 1.35; break; } }
+        bm.push({i:d.i, m:d.m, txt:d.txt, s:s, di:di});
+      }
+    });
+    // TF-IDF 余弦
+    var qc = rCount(raw), qv = {}, qn = 0;
+    Object.keys(qc).forEach(function(tok){
+      var idf = Math.log((1 + total) / (1 + (idx.df[tok]||0))) + 1;
+      qv[tok] = (1 + Math.log(qc[tok])) * idf;
+      qn += qv[tok] * qv[tok];
+    });
+    qn = Math.sqrt(qn) || 1;
+    var tf = [];
+    docs.forEach(function(d, di){
+      var c = idx.tf[di].c, dot = 0, dnorm = 0;
+      Object.keys(c).forEach(function(tok){
+        var idf = Math.log((1 + total) / (1 + (idx.df[tok]||0))) + 1;
+        var w = (1 + Math.log(c[tok])) * idf;
+        dnorm += w * w;
+        if(qv[tok]) dot += qv[tok] * w;
+      });
+      if(dot > 0) tf.push({i:d.i, m:d.m, txt:d.txt, s: dot / (Math.sqrt(dnorm)||1), di:di});
+    });
+    function normTop(arr){
+      if(!arr.length) return [];
+      arr.sort(function(a,b){ return b.s - a.s; });
+      var top = arr[0].s || 1;
+      return arr.slice(0, 40).map(function(x){ return {i:x.i, m:x.m, txt:x.txt, s:x.s/top}; });
+    }
+    var a = normTop(tf), b = normTop(bm), merged = {};
+    a.forEach(function(x){ merged[x.i] = {i:x.i, m:x.m, txt:x.txt, s:0.5 * x.s}; });
+    b.forEach(function(x){
+      if(merged[x.i]) merged[x.i].s += 0.5 * x.s;
+      else merged[x.i] = {i:x.i, m:x.m, txt:x.txt, s:0.5 * x.s};
+    });
+    var ext = expandQuery(raw);
+    var STOP_G = {"什么":1,"么来":1,"来着":1,"我的":1,"我这":1,"怎么":1,"为何":1,"到底":1,"这个":1,"那个":1,"是不":1,"不是":1,"了吗":1,"么样":1};
+    // 同义词命中的，即使没有字面命中，也要拉进候选
+    if(ext.length){
+      docs.forEach(function(d){
+        if(merged[d.i]) return;
+        var hits = 0;
+        ext.forEach(function(w){ if(d.txt.indexOf(w) >= 0) hits++; });
+        if(hits) merged[d.i] = {i:d.i, m:d.m, txt:d.txt, s:0.5 * hits};
+      });
+    }
+    var pool = Object.keys(merged).map(function(k){ return merged[k]; });
+    pool.forEach(function(x){
+      var literal = 0, stopOnly = 0, extHit = 0;
+      q.forEach(function(tok){ if(x.txt.indexOf(tok) >= 0){ literal++; if(STOP_G[tok]) stopOnly++; } });
+      ext.forEach(function(w){ if(x.txt.indexOf(w) >= 0){ x.s += 0.5; extHit++; } });
+      if(literal > 0 && stopOnly === literal && extHit === 0) x.s *= 0.35;
+      if(raw.length >= 2 && x.txt.indexOf(raw) >= 0) x.s += 0.5;
+    });
+    pool = pool.filter(function(x){ return x.s > 0; });
+    pool.sort(function(x,y){ return y.s - x.s || x.i - y.i; });
+    var lines = pool.slice(0, n).map(function(x){
+      var who = x.m.role === "assistant" ? (CURRENT ? CURRENT.name : "她") : ((load().settings || {}).userName || "你");
+      if(x.m.role === "assistant" && x.m.speaker){
+        var sp = (load().cards || []).filter(function(c){ return c.id === x.m.speaker; })[0];
+        if(sp) who = sp.name;
+      }
+      return "第" + (x.i+1) + "条 " + who + "：" + x.txt.replace(/\s+/g, " ").slice(0, 80);
+    });
+    if(woke) lines.unshift("（沉睡的旧事被想起来了：" + String(woke).slice(0, 60) + "）");
+    return lines;
+  }catch(e){ return []; }
+}
+function sceneOf(){
+  D = load(); D.scenes = D.scenes || {};
+  var k = pinKey();
+  return D.scenes[k] || {time:"", place:"", who:"", doing:""};
+}
+function saveScene(){
+  D = load(); D.scenes = D.scenes || {};
+  D.scenes[pinKey()] = {
+    time: ($("scTime").value || "").trim(),
+    place: ($("scPlace").value || "").trim(),
+    who: ($("scWho").value || "").trim(),
+    doing: ($("scDoing").value || "").trim()
+  };
+  save(D);
+  $("sub").textContent = "场记存好了";
+}
+
+/* ---------- 改卡 ---------- */
+var EDIT_CARD = null;
+function editCard(){
+  if(!CURRENT){ $("chatHint").textContent = "群聊里不能改单卡。"; return; }
+  EDIT_CARD = CURRENT;
+  $("edName").value = CURRENT.name || "";
+  $("edDesc").value = CURRENT.description || "";
+  $("edPers").value = CURRENT.personality || "";
+  $("edScen").value = CURRENT.scenario || "";
+  $("edFirst").value = CURRENT.first_mes || "";
+  $("edEx").value = CURRENT.mes_example || "";
+  $("edPhi").value = CURRENT.post_history_instructions || "";
+  tab("editcard");
+}
+function saveCard(){
+  if(!EDIT_CARD) return;
+  D = load();
+  var c = D.cards.filter(function(x){ return x.id === EDIT_CARD.id; })[0];
+  if(!c) return;
+  c.name = $("edName").value.trim() || c.name;
+  c.description = $("edDesc").value;
+  c.personality = $("edPers").value;
+  c.scenario = $("edScen").value;
+  c.first_mes = $("edFirst").value;
+  c.mes_example = $("edEx").value;
+  c.post_history_instructions = $("edPhi").value;
+  save(D);
+  CURRENT = c;
+  tab("chat");
+  $("chatHint").textContent = "卡改好了。";
+}
+function delCard(){
+  if(!EDIT_CARD) return;
+  inlineAsk("删掉「" + EDIT_CARD.name + "」？会话也会一起删。", function(v){
+    if(!v) return;
+    D = load();
+    var id = EDIT_CARD.id;
+    D.cards = D.cards.filter(function(c){ return c.id !== id; });
+    D.sessions = (D.sessions || []).filter(function(s){ return s.cardId !== id; });
+    D.groups = (D.groups || []).map(function(g){
+      g.members = (g.members || []).filter(function(x){ return x !== id; });
+      return g;
+    }).filter(function(g){ return (g.members || []).length >= 2; });
+    if(D.pins) delete D.pins[id];
+    if(D.notes) delete D.notes[id];
+    save(D);
+    EDIT_CARD = null; CURRENT = null; CHAT = null; SESSION = null; GROUP = null;
+    tab("cards");
+  });
+}
+
+/* ---------- 改世界书条目 ---------- */
+var EDIT_ENTRY = null;
+function editEntry(bid, uid){
+  var b = (load().books || []).filter(function(x){ return x.id === bid; })[0];
+  if(!b) return;
+  var e = (b.entries || []).filter(function(x){ return String(x.uid) === String(uid); })[0];
+  if(!e) return;
+  EDIT_ENTRY = {bid:bid, uid:e.uid};
+  $("enKeys").value = (e.keys || []).join(", ");
+  $("enContent").value = e.content || "";
+  $("enOrder").value = e.insertion_order == null ? 100 : e.insertion_order;
+  $("enProb").value = e.probability == null ? 100 : e.probability;
+  $("enPos").value = e.position || "before_char";
+  $("enDepth").value = e.depth == null ? 4 : e.depth;
+  $("enRole").value = e.role || "system";
+  tab("editentry");
+}
+function saveEntry(){
+  if(!EDIT_ENTRY) return;
+  D = load();
+  var b = (D.books || []).filter(function(x){ return x.id === EDIT_ENTRY.bid; })[0];
+  if(!b) return;
+  var e = (b.entries || []).filter(function(x){ return String(x.uid) === String(EDIT_ENTRY.uid); })[0];
+  if(!e) return;
+  var keys = String($("enKeys").value || "").split(/[,，]/).map(function(x){ return x.trim(); }).filter(Boolean);
+  e.keys = keys;
+  e.constant = !keys.length;
+  e.content = $("enContent").value;
+  e.insertion_order = Number($("enOrder").value) || 100;
+  e.probability = Math.max(0, Math.min(100, Number($("enProb").value)));
+  e.position = $("enPos").value;
+  e.depth = Number($("enDepth").value) || 0;
+  e.role = $("enRole").value;
+  save(D);
+  tab("world");
+}
+function delEntry(){
+  if(!EDIT_ENTRY) return;
+  D = load();
+  var b = (D.books || []).filter(function(x){ return x.id === EDIT_ENTRY.bid; })[0];
+  if(!b) return;
+  b.entries = (b.entries || []).filter(function(x){ return String(x.uid) !== String(EDIT_ENTRY.uid); });
+  save(D);
+  EDIT_ENTRY = null;
+  tab("world");
+}
+
+/* ---------- 世界书 ---------- */
+function parseEntries(raw){
+  var src = raw && raw.entries ? raw.entries : raw;
+  var arr = [];
+  if(Array.isArray(src)) arr = src;
+  else if(src && typeof src === "object") arr = Object.keys(src).map(function(k){ return src[k]; });
+  return arr.map(function(e){
+    e = e || {};
+    return {
+      uid: e.uid != null ? e.uid : (e.id != null ? e.id : Math.floor(Math.random()*1e9)),
+      keys: e.keys || e.key || [],
+      secondary_keys: e.secondary_keys || e.keysecondary || [],
+      selective: e.selective !== false,
+      selectiveLogic: Number(e.selectiveLogic != null ? e.selectiveLogic : (e.selective_logic || 0)) || 0,
+      content: e.content || e.entry || "",
+      constant: !!e.constant,
+      insertion_order: Number(e.insertion_order != null ? e.insertion_order : (e.order != null ? e.order : 100)) || 100,
+      position: (function(){
+        var pos = e.position;
+        if(typeof pos === "number"){
+          var map = {0:"before_char", 1:"after_char", 2:"before_char", 3:"after_char", 4:"at_depth", 5:"before_char", 6:"after_char"};
+          return map[pos] || "before_char";
+        }
+        return pos || "before_char";
+      })(),
+      depth: Number(e.depth != null ? e.depth : 4) || 0,
+      role: e.role || "system",
+      probability: e.probability != null ? Number(e.probability) : (e.useProbability ? Number(e.probability) : 100),
+      enabled: e.enabled !== false && e.disable !== true,
+      caseSensitive: !!e.caseSensitive,
+      matchWholeWords: false
+    };
+  }).filter(function(e){ return String(e.content).trim() || (e.keys||[]).length; });
+}
+function importBook(obj){
+  var name = obj.name || obj.bookName || ("世界书 " + ((load().books||[]).length + 1));
+  var entries = parseEntries(obj);
+  if(!entries.length){ $("worldInfo").textContent = "这本里没有条目。"; return; }
+  D = load(); D.books = D.books || [];
+  D.books.push({id:"b"+Date.now().toString(36), name:name, entries:entries});
+  save(D);
+  $("worldInfo").textContent = "收好了：" + name + "（" + entries.length + " 条）";
+  renderWorld();
+}
+function bindBook(card, book){
+  var entries = parseEntries(book);
+  if(!entries.length) return;
+  D = load(); D.books = D.books || [];
+  D.books.push({id:"b"+Date.now().toString(36), name:(book.name || (card.name + " · 世界书")), cardId:card.id, entries:entries});
+  save(D);
+}
+var WB_OPEN = {};
+function renderWorld(){
+  D = load();
+  var books = D.books || [];
+  var box = $("worldList");
+  var q = ($("wbSearch") ? $("wbSearch").value : "").trim();
+  if(!books.length){ box.innerHTML = '<div class="hint" style="padding:8px 4px">还没有世界书。导一本，或者手动加一条。</div>'; return; }
+  var html = "";
+  books.forEach(function(b){
+    var entries = (b.entries || []);
+    var shown = entries;
+    if(q){
+      shown = entries.filter(function(e){
+        return (e.keys || []).join(" ").indexOf(q) >= 0 || String(e.content || "").indexOf(q) >= 0;
+      });
+      if(!shown.length) return;
+    } else if(entries.length > 8 && !WB_OPEN[b.id]){
+      shown = entries.slice(0, 8);
+    }
+    html += '<div class="card"><div class="row" style="justify-content:space-between;align-items:center">' +
+      '<b>' + esc(b.name) + '</b><span class="hint">' + entries.length + ' 条' + (b.cardId ? " · 绑卡" : "") +
+        ' <span class="pill" onclick="delBook(\'' + b.id + '\')">删整本</span>' +
+        (q ? '' : (entries.length > 8 ? ' <span class="pill" onclick="toggleBook(\'' + b.id + '\')">' + (WB_OPEN[b.id] ? "收" : "展开") + '</span>' : '')) +
+      '</span></div>';
+    html += shown.map(function(e){
+      return '<div class="seg"><span class="nm" onclick="editEntry(\'' + b.id + '\',' + e.uid + ')">' + (e.enabled ? "" : "（关）") + esc((e.keys||[]).join(" / ") || "常驻") + '</span>' +
+        '<span class="ln">' + esc(String(e.content).slice(0, 14)) + '</span>' +
+        '<span class="pill ' + (e.enabled ? "on" : "") + '" onclick="toggleEntry(\'' + b.id + '\',' + e.uid + ')">' + (e.enabled ? "开" : "关") + '</span></div>';
+    }).join("");
+    if(q) html += '<div class="hint">命中 ' + shown.length + ' 条</div>';
+    html += '</div>';
+  });
+  box.innerHTML = html || '<div class="hint" style="padding:8px 4px">没找到。</div>';
+}
+function toggleBook(bid){ WB_OPEN[bid] = !WB_OPEN[bid]; renderWorld(); }
+function toggleEntry(bid, uid){
+  D = load();
+  var b = (D.books || []).filter(function(x){ return x.id === bid; })[0];
+  if(!b) return;
+  var e = (b.entries || []).filter(function(x){ return String(x.uid) === String(uid); })[0];
+  if(!e) return;
+  e.enabled = !e.enabled;
+  save(D); renderWorld();
+}
+function addEntry(){
+  inlineAsk("关键词（逗号分开；常驻就留空）", function(keys){
+    inlineAsk("插什么内容", function(content){
+      if(!content) return;
+      D = load(); D.books = D.books || [];
+      if(!D.books.length) D.books.push({id:"b"+Date.now().toString(36), name:"我的世界书", entries:[]});
+      D.books[0].entries.push({
+        uid: Date.now(), keys: String(keys||"").split(/[,，]/).map(function(x){ return x.trim(); }).filter(Boolean),
+        secondary_keys: [], selective: true, selectiveLogic: 0, content: content,
+        constant: !String(keys||"").trim(), insertion_order: 100, position: "before_char",
+        depth: 4, role: "system", probability: 100, enabled: true
+      });
+      save(D); renderWorld();
+    }, true);
+  });
+}
+
+/* ---------- 世界书命中 ---------- */
+function allEntries(){
+  D = load(); var out = [];
+  (D.books || []).forEach(function(b){
+    if(b.cardId && CURRENT && b.cardId !== CURRENT.id) return;
+    (b.entries || []).forEach(function(e){ out.push(e); });
+  });
+  return out;
+}
+function keyHit(k, buf, cs){
+  if(!k) return false;
+  var s = cs ? buf : buf.toLowerCase();
+  var kk = cs ? k : k.toLowerCase();
+  if(kk.length > 2 && kk[0] === "/" && kk.lastIndexOf("/") > 0){
+    try{
+      var m = kk.match(/^\/(.*)\/([a-z]*)$/);
+      if(m) return new RegExp(m[1], m[2]).test(buf);
+    }catch(e){ return false; }
+  }
+  return s.indexOf(kk) >= 0;
+}
+function scanTextForWI(userText){
+  D = load();
+  var n = Number(D.settings.scanDepth) || 4;
+  var parts = [];
+  (CHAT || []).slice(-n).forEach(function(m){
+    var who = m.role === "assistant" ? (CURRENT ? CURRENT.name : "她") : (D.settings.userName || "你");
+    parts.push(who + ": " + ((m.alts && m.alts[m.alt||0]) || m.content || ""));
+  });
+  if(userText) parts.push((D.settings.userName || "你") + ": " + userText);
+  return parts.join("\n");
+}
+function activateWorld(userText){
+  D = load();
+  var buf = scanTextForWI(userText);
+  var budget = Number(D.settings.wiBudget) || 3000, used = 0;
+  var hits = allEntries().filter(function(e){
+    if(e.enabled === false) return false;
+    var keys = (e.keys || []).filter(Boolean);
+    var hit = e.constant || keys.some(function(k){ return keyHit(k, buf, e.caseSensitive); });
+    if(!hit) return false;
+    var sec = (e.secondary_keys || []).filter(Boolean);
+    if(sec.length && e.selective !== false){
+      var n = sec.filter(function(k){ return keyHit(k, buf, e.caseSensitive); }).length;
+      var lg = Number(e.selectiveLogic) || 0;
+      if(lg === 0 && n === 0) return false;
+      if(lg === 1 && n !== sec.length) return false;
+      if(lg === 2 && n > 0) return false;
+      if(lg === 3 && n === sec.length) return false;
+    }
+    if(e.probability != null && e.probability < 100){
+      if(Math.random() * 100 >= e.probability) return false;
+    }
+    return true;
+  }).sort(function(a, b){ return (Number(a.insertion_order)||100) - (Number(b.insertion_order)||100); });
+
+  var before = [], after = [], depth = [];
+  hits.forEach(function(e){
+    var txt = String(e.content || "").trim();
+    if(!txt) return;
+    if(used + txt.length > budget) return;
+    used += txt.length;
+    var pos = e.position || "before_char";
+    if(pos === "after_char") after.push(txt);
+    else if(pos === "at_depth") depth.push({txt:txt, depth:Number(e.depth)||0, role:e.role || "system"});
+    else before.push(txt);
+  });
+  return {before:before.join("\n"), after:after.join("\n"), depth:depth, used:used};
+}
+
+/* ---------- 拼提示词 ---------- */
+function macro(s){
+  if(!s) return "";
+  var u = D.settings.userName || "你";
+  var c = CURRENT ? CURRENT.name : "她";
+  return String(s)
+    .replace(/\{\{char\}\}/g, c)
+    .replace(/\{\{user\}\}/g, u)
+    .replace(/\{\{description\}\}/g, CURRENT ? CURRENT.description : "")
+    .replace(/\{\{personality\}\}/g, CURRENT ? CURRENT.personality : "")
+    .replace(/\{\{scenario\}\}/g, CURRENT ? CURRENT.scenario : "")
+    .replace(/\{\{mesExamples\}\}/g, CURRENT ? CURRENT.mes_example : "")
+    .replace(/\{\{persona\}\}/g, (D.settings.userName || "") + " " + (D.settings.userDesc || ""))
+    .replace(/\{\{original\}\}/g, D.settings.main || DEFAULT_MAIN)
+    .replace(/\{\{getvar::([^}]+)\}\}/g, function(_, k){ return (D.vars || {})[k] != null ? D.vars[k] : ""; });
+}
+function segs(chat, act){
+  D = load();
+  act = act || activateWorld("");
+  var pins = (D.pins || {})[pinKey()] || [];
+  var out = [];
+  out.push({k:"main", nm:"主提示", txt:macro(D.settings.main || DEFAULT_MAIN), on:true});
+  if(pins.length) out.push({k:"pins", nm:"钉住的（" + pins.length + "）", txt:pins.map(function(p){ return "- " + p; }).join("\n"), on:true});
+  out.push({k:"persona", nm:"你（persona）", txt:"{{user}}: " + (D.settings.userName || "你") + (D.settings.userDesc ? "，" + D.settings.userDesc : ""), on:true});
+  var sc = sceneOf();
+  var scTxt = [];
+  if(sc.time) scTxt.push("时间：" + sc.time);
+  if(sc.place) scTxt.push("地点：" + sc.place);
+  if(sc.who) scTxt.push("在场：" + sc.who);
+  if(sc.doing) scTxt.push("正在进行：" + sc.doing);
+  if(scTxt.length) out.push({k:"scene", nm:"场记", txt:scTxt.join(" / "), on:true});
+  var sum = sessionSummary();
+  if(sum) out.push({k:"old", nm:"早先的事（折叠）", txt:sum, on:true});
+  try{
+    if((D.settings || {}).energy){
+      var en = Number(SESSION && SESSION.energy);
+      if(isNaN(en)) en = 70;
+      var etxt = "（她今天电量：" + Math.round(en) + "/70";
+      if(en <= 20) etxt += "——想安静，可以不接话，动作多、字少；这不是冷淡，是累。";
+      else if(en <= 35) etxt += "——不太想说话，句子短一点，动作多一点；这不是冷淡，是累。";
+      else etxt += "。";
+      etxt += "）";
+      out.push({k:"energy", nm:"电量", txt:etxt, on:true});
+    }
+  }catch(e){}
+
+  var dpr = load().pendingRecall || {};
+  var pr = dpr[SESSION.id];
+  if(pr && pr.lines && pr.lines.length){
+    out.push({k:"queried", nm:"她查到的旧话（" + pr.lines.length + "）", txt:pr.lines.join("\n"), on:true});
+  }
+  var rc = recallLines(window.__lastUser || "");
+  if(rc.length) out.push({k:"recall", nm:"她想起的旧话（" + rc.length + "）", txt:rc.join("\n"), on:true});
+  var mem = memPick(Number((D.settings || {}).memN) || 3);
+  if(mem.length) out.push({k:"mem", nm:"她的记忆（" + mem.length + "）", txt:mem.map(function(m){ return "- " + m.s; }).join("\n"), on:true});
+  if(act.before) out.push({k:"wi_before", nm:"世界书（前）", txt:act.before, on:true});
+  out.push({k:"card_sys", nm:"卡内系统提示", txt:CURRENT ? (CURRENT.system_prompt || "") : "", on:true});
+  out.push({k:"desc", nm:"角色描述", txt:CURRENT ? (CURRENT.description || "") : "", on:true});
+  out.push({k:"pers", nm:"性格", txt:CURRENT ? (CURRENT.personality || "") : "", on:true});
+  out.push({k:"scen", nm:"场景", txt:CURRENT ? (CURRENT.scenario || "") : "", on:true});
+  if(act.after) out.push({k:"wi_after", nm:"世界书（后）", txt:act.after, on:true});
+  out.push({k:"ex", nm:"对话示例", txt:CURRENT ? (CURRENT.mes_example || "") : "", on:true});
+  out.push({k:"hist", nm:"历史", txt:"（最近 " + D.settings.hist + " 条）", on:true});
+  if(act.depth.length) out.push({k:"wi_depth", nm:"世界书（插历史 " + act.depth.length + "）", txt:act.depth.map(function(d){ return d.txt; }).join("\n"), on:true});
+  var nt = (D.notes || {})[pinKey()];
+  if(nt && nt.text) out.push({k:"note", nm:"作者备注（第 " + (nt.depth||0) + " 条前）", txt:nt.text, on:true});
+  if(CURRENT && CURRENT.depth_prompt && (CURRENT.depth_prompt.prompt || typeof CURRENT.depth_prompt === "string")){
+    out.push({k:"card_depth", nm:"卡内深度提示", txt:(typeof CURRENT.depth_prompt === "string" ? CURRENT.depth_prompt : CURRENT.depth_prompt.prompt), on:true});
+  }
+  out.push({k:"phi", nm:"后置指令", txt:CURRENT ? (CURRENT.post_history_instructions || "") : "", on:true});
+  return out;
+}
+var SEG_OFF = {};
+function renderPrompt(){
+  if(GROUP){
+    D = load();
+    var ms = groupMembers();
+    var pins = (D.pins || {})[pinKey()] || [];
+    var html = '<div class="seg"><span class="nm">主提示</span><span class="ln">' + macro(D.settings.main || DEFAULT_MAIN).length + ' 字</span></div>';
+    ms.forEach(function(c){
+      html += '<div class="seg"><span class="nm">群成员：' + esc(c.name) + '</span><span class="ln">' + ((c.description||"").length + (c.personality||"").length + (c.scenario||"").length) + ' 字</span></div>';
+    });
+    if(pins.length) html += '<div class="seg"><span class="nm">钉住的</span><span class="ln">' + pins.length + ' 条</span></div>';
+    html += '<div class="seg"><span class="nm">历史</span><span class="ln">最近 ' + D.settings.hist + ' 条</span></div>';
+    $("segList").innerHTML = html;
+    $("promptTotal").textContent = "群聊：每个成员一套设定，只写当前说话人。";
+    return;
+  }
+  if(!CURRENT){ $("segList").innerHTML = '<div class="hint">先选一张卡。</div>'; return; }
+  var act = activateWorld("");
+  var arr = segs(CHAT || [], act);
+  $("segList").innerHTML = arr.map(function(s){
+    var on = !SEG_OFF[s.k];
+    return '<div class="seg"><span class="nm">' + esc(s.nm) + '</span>' +
+      '<span class="ln">' + (s.txt ? s.txt.length : 0) + ' 字</span>' +
+      '<span class="pill ' + (on ? "on" : "") + '" onclick="toggleSeg(\'' + s.k + '\')">' + (on ? "开" : "关") + '</span></div>';
+  }).join("");
+  var total = arr.filter(function(s){ return !SEG_OFF[s.k]; }).reduce(function(n, s){ return n + (s.txt || "").length; }, 0);
+  $("promptTotal").textContent = "现在这一轮大约 " + total + " 字（历史另算）；世界书命中用了 " + act.used + " 字。";
+}
+function toggleSeg(k){ SEG_OFF[k] = !SEG_OFF[k]; renderPrompt(); }
+function currentMessages(){
+  if(GROUP){
+    var sp = pickSpeaker("");
+    var ms = [{role:"system", content: groupSystem(sp)}];
+    (CHAT || []).slice(-(load().settings.hist || 20)).forEach(function(m){
+      if(m.role === "assistant"){
+        var who = (load().cards || []).filter(function(c){ return c.id === m.speaker; })[0];
+        ms.push({role:"assistant", content:(who ? who.name + "：" : "") + msgText(m)});
+      } else ms.push({role:"user", content:m.content || ""});
+    });
+    return ms;
+  }
+  return buildMessages("");
+}
+function inspectPrompt(){
+  if(!CURRENT && !GROUP){ $("inspectBox").textContent = "先选一张卡。"; return; }
+  var ms = currentMessages();
+  var total = 0;
+  var lines = ms.map(function(m, i){
+    total += String(m.content || "").length;
+    return "#" + (i+1) + " " + m.role + " · " + String(m.content || "").length + " 字 · " + String(m.content || "").replace(/\s+/g, " ").slice(0, 40);
+  });
+  var est = Math.round(total / 1.6);
+  $("inspectBox").textContent = lines.join("\n") + "\n—— 共 " + ms.length + " 条，" + total + " 字，约 " + est + " tokens（粗估，中文 1 字≈0.6）";
+}
+function copySystem(){
+  var ms = currentMessages();
+  var sys = ms[0] ? ms[0].content : "";
+  copyOut(sys, "系统提示已复制");
+}
+
+function buildMessages(userText){
+  D = load();
+  var act = activateWorld(userText || "");
+  var arr = segs(CHAT || [], act);
+  var parts = arr.filter(function(s){ return !SEG_OFF[s.k] && s.k !== "hist" && s.k !== "wi_depth" && s.txt; })
+                 .map(function(s){ return s.txt; });
+  if(D.settings.langFollow !== false) parts.push(LANG_LINE);
+  parts.push(RECALL_PROTOCOL);
+  try{
+    var tn = Number(SESSION && SESSION.turns) || 0;
+    var pn = Number((D.settings || {}).plotN) || 0;
+    if(pn > 0 && tn > 0 && tn % pn === 0){
+      parts.push("（这一幕聊了一阵了。给一个小推进：一个声音、一个动作，或一件没做完的事。不要总结，不要问“接下来做什么”。）");
+    }
+    var en = Number((D.settings || {}).echoN) || 0;
+    if(en > 0 && tn > 0 && tn % en === 0){
+      var ml = memSorted();
+      var cold = ml.filter(function(m){ return m.layer !== "L1"; });
+      var pick = (cold.length ? cold : ml)[tn % Math.max(1, (cold.length ? cold : ml).length)];
+      if(pick && pick.s){
+        parts.push("（她忽然想起一件旧事：" + pick.s.replace(/\s+/g," ").slice(0,60) + "。如果合适，可以顺口提一句；不合适就放着，别硬提。）");
+      }
+    }
+  }catch(e){}
+  try{
+    var rep = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).map(function(m){ return ((m.alts && m.alts[m.alt||0]) || m.content || "").length; });
+    if(rep.length >= 16){
+      var early = rep.slice(0, 10), recent = rep.slice(-10);
+      var ea = early.reduce(function(a,b){return a+b;},0) / early.length;
+      var ra = recent.reduce(function(a,b){return a+b;},0) / recent.length;
+      if(ea >= 80 && ra < ea * 0.6){
+        var sample = "";
+        try{
+          var earlyMsgs = (CHAT || []).filter(function(m){ return m.role === "assistant"; }).slice(0, 10);
+          for(var si=0; si<earlyMsgs.length; si++){
+            var st = String((earlyMsgs[si].alts && earlyMsgs[si].alts[earlyMsgs[si].alt||0]) || earlyMsgs[si].content || "");
+            if(st.length >= 100){ sample = st.slice(0, 80); break; }
+          }
+        }catch(e){}
+        parts.push("（篇幅提醒：你前段平均每句约 " + Math.round(ea) + " 字，最近十句只有约 " + Math.round(ra) + " 字。" +
+          (sample ? "前段有一句是这样写的：「" + sample + "…」——照这个动作密度和细节量来，不要越写越短。" : "恢复动作和细节，不要越写越短。") + "）");
+      }
+    }
+  }catch(e){}
+  var msgs = [{role:"system", content:parts.join("\n\n")}];
+  var hist = (CHAT || []).slice(-D.settings.hist);
+  hist.forEach(function(m){
+    if(m.role === "assistant") msgs.push({role:"assistant", content:(m.alts && m.alts[m.alt||0]) || m.content || ""});
+    else msgs.push({role:"user", content:m.content || ""});
+  });
+  if(userText) msgs.push({role:"user", content:userText});
+  // 世界书 @depth：从末尾往前插
+  var nt = (D.notes || {})[(CURRENT && CURRENT.id) || ""];
+  if(nt && nt.text && !SEG_OFF.note){
+    var ni = msgs.length - 1 - Math.max(0, Number(nt.depth)||0);
+    if(ni < 1) ni = 1;
+    msgs.splice(ni, 0, {role:"system", content:nt.text});
+  }
+  try{
+    var cdp = CURRENT && CURRENT.depth_prompt;
+    if(cdp){
+      var ctxt = typeof cdp === "string" ? cdp : (cdp.prompt || "");
+      var cdepth = (typeof cdp === "object" && cdp.depth != null) ? Number(cdp.depth) : 4;
+      var crole = (typeof cdp === "object" && cdp.role) ? cdp.role : "system";
+      if(ctxt && !SEG_OFF.card_depth){
+        var cidx = msgs.length - 1 - Math.max(0, cdepth);
+        if(cidx < 1) cidx = 1;
+        msgs.splice(cidx, 0, {role:crole, content:ctxt});
+      }
+    }
+  }catch(e){}
+  act.depth.slice().sort(function(a,b){ return a.depth - b.depth; }).forEach(function(d){
+    var idx = msgs.length - 1 - Math.max(0, d.depth);
+    if(idx < 1) idx = 1;
+    msgs.splice(idx, 0, {role:d.role, content:d.txt});
+  });
+  return msgs;
+}
+
+/* ---------- 聊 ---------- */
+var CHAT_LIMIT = 200;
+function loadEarlier(){ CHAT_LIMIT += 200; renderChat(); }
+function renderChat(){
+  if(!CURRENT && !GROUP){
+    var hasKey = !!(load().api || {}).key;
+    $("msgs").innerHTML = '<div class="card"><b>' + (hasKey ? "还没有选卡" : "还没填接口") + '</b>' +
+      '<div class="hint" style="margin-top:8px;line-height:2">' +
+      (hasKey ? '回「卡」里点一张，或者先导入一张。' : '先去「设置」填地址、Key、模型；填完回来导入一张卡。') +
+      '</div><div class="row" style="margin-top:10px">' +
+      (hasKey ? '<button class="ghost" onclick="tab(\'cards\')">去选卡</button>' : '<button class="ghost" onclick="tab(\'set\')">去设置</button>') +
+      '</div></div>';
+    $("chatHint").textContent="";
+    return;
+  }
+  D = load();
+  if(!CHAT && SESSION) CHAT = SESSION.msgs;
+  var start = Math.max(0, CHAT.length - CHAT_LIMIT);
+  var head = start > 0 ? '<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="loadEarlier()">载入更早的 ' + start + ' 条</button></div>' : "";
+  $("msgs").innerHTML = head + CHAT.slice(start).map(function(m, k){ var i = start + k;
+    var txt = (m.alts && m.alts[m.alt||0]) || m.content || "";
+    if(m.role === "assistant"){
+      var whoName = CURRENT ? CURRENT.name : ((D.cards.filter(function(c){ return c.id === m.speaker; })[0] || {}).name || "她");
+      var edge = m.speaker ? (' style="border-left:3px solid ' + speakerColor(m.speaker) + '"') : "";
+      return '<div class="m bot" onclick="toggleActs(event,this)"' + edge + '><div class="who">' + esc(whoName) + (m.alts && m.alts.length > 1 ? " · " + ((m.alt||0)+1) + "/" + m.alts.length : "") + '</div>' +
+        esc(txt) +
+        '<div class="acts"><button class="ghost" onclick="swipe(' + i + ')">换一条</button>' +
+        '<button class="ghost" onclick="regen(' + i + ')">重写</button></div></div>';
+    }
+    return '<div class="m user" onclick="toggleActs(event,this)"><div class="who">' + esc(D.settings.userName || "你") + '</div>' + esc(txt) +
+      '<div class="acts"><button class="ghost" onclick="editMsg(' + i + ')">改</button>' +
+      '<button class="ghost" onclick="delMsg(' + i + ')">删</button></div></div>';
+  }).join("");
+  var ctx = Number(window.__ctxChars) || 0;
+  var ctxTxt = ctx > 12000 ? (" · 上下文 " + (ctx/1000).toFixed(1) + "k 字（约 " + Math.round(ctx/1.6/1000) + "k tokens）") : "";
+  if(Number(window.__lastRetry) > 0) ctxTxt += " · 和前面太像（" + window.__lastRetry + "%），重说过一次";
+  $("chatHint").textContent = (GROUP ? ("群：" + GROUP.name) : ("卡：" + CURRENT.name)) + " · 共 " + CHAT.length + " 条" + ctxTxt;
+  var m = $("main"); if(m) m.scrollTop = m.scrollHeight;
+}
+async function callApi(messages){
+  D = load();
+  if(!D.api.key){ throw new Error("先去设置填 Key。"); }
+  var url = String(D.api.base).replace(/\/+$/,"") + "/chat/completions";
+  var body = {
+    model: D.api.model,
+    messages: messages,
+    temperature: Number(D.settings.temp) || 0.8,
+    max_tokens: Number(D.settings.maxTok) || 800
+  };
+  var res = await fetch(url, {
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer " + D.api.key},
+    body: JSON.stringify(body)
+  });
+  var txt = await res.text();
+  if(!res.ok) throw new Error("接口 " + res.status + "：" + txt.slice(0,120));
+  var j = JSON.parse(txt);
+  var c = j.choices && j.choices[0];
+  return (c && c.message && c.message.content) || "";
+}
+async function send(){
+  if(BUSY || (!CURRENT && !GROUP)) return;
+  var el = $("say");
+  var text = (el.value || "").trim();
+  if(!text) return;
+  text = applyRegex(text, "input");
+  window.__lastUser = text;
+  window.__lastRetry = 0;
+  markMemHits(text);
+  if(GROUP){
+    el.value = "";
+    BUSY = true; $("sendBtn").disabled = true; $("sendBtn").textContent = "…";
+    try{ await sendGroup(text); renderChat(); }
+    catch(e){ $("chatHint").innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+    finally{ BUSY = false; $("sendBtn").disabled = false; $("sendBtn").textContent = "发"; }
+    return;
+  }
+  if(!CHAT) return;
+  CHAT.push({role:"user", content:text, ts:Date.now()});
+  if(SESSION) SESSION.turns = (Number(SESSION.turns) || 0) + 1;
+  saveSession();
+  el.value = "";
+  BUSY = true; $("sendBtn").disabled = true; $("sendBtn").textContent = "…";
+  renderChat();
+  try{
+    try{ var pr0 = (load().pendingRecall || {})[SESSION.id]; window.__hadPending = !!(pr0 && pr0.lines && pr0.lines.length); }catch(e){ window.__hadPending = false; }
+    var outMsgs = buildMessages("");
+    try{ window.__ctxChars = outMsgs.reduce(function(n,m){ return n + String(m.content || "").length; }, 0); }catch(e){}
+    var reply = await callApi(outMsgs);
+    reply = applyVars(applyRegex(reply, "output"));
+    try{
+      var qm = String(reply).match(/〔查[：:]\s*([^〕]{1,40})〕/);
+      if(qm){
+        var q = qm[1].trim();
+        reply = String(reply).replace(qm[0], "").trim();
+        var ql = recallLines(q);
+        var dq = load(); dq.pendingRecall = dq.pendingRecall || {};
+        dq.pendingRecall[SESSION.id] = {q:q, lines:ql, ts:Date.now()};
+        save(dq);
+        $("chatHint").textContent = "她查了「" + q + "」：" + (ql.length ? ("翻到 " + ql.length + " 条，下一轮给她看") : "没翻到");
+      }
+    }catch(e){}
+    if(!String(reply).trim()) throw new Error("空的回话");
+    try{
+      if(D.settings.dedup !== false){
+        var dup = isDuplicate(reply);
+        var opDup = openingDuplicate(reply);
+        var ooc = oocIssues(reply);
+        var reason = "";
+        if(ooc) reason = "（这一句出戏了：" + ooc + "。用角色身份重写，不要提 AI、系统、提示词，也不要跳出故事。）";
+        else if(opDup) reason = "（这一句的开头和前面太像了。换一个开头动作，别用同样的起手。）";
+        else if(dup >= 0.55) reason = "（这一句和前面太像了，相似度 " + Math.round(dup*100) + "%。重写一句：换开头、换动作，别重复上一句的句式和动作。）";
+        if(reason){
+          var retryMsgs = outMsgs.concat([
+            {role:"assistant", content:reply},
+            {role:"system", content:reason}
+          ]);
+          var r2 = await callApi(retryMsgs);
+          r2 = applyVars(applyRegex(r2, "output"));
+          if(String(r2).trim() && !oocIssues(r2) && !openingDuplicate(r2) && isDuplicate(r2) < Math.max(dup, 0.55)){
+            reply = r2; window.__lastRetry = ooc ? 100 : (opDup ? 90 : Math.round(dup*100));
+          }
+        }
+      }
+    }catch(e){}
+    CHAT.push({role:"assistant", content:reply, alts:[reply], alt:0, ts:Date.now()});
+    saveSession();
+    try{
+      if(window.__hadPending){
+        var dpr2 = load();
+        if(dpr2.pendingRecall && SESSION) delete dpr2.pendingRecall[SESSION.id];
+        save(dpr2);
+        window.__hadPending = false;
+      }
+    }catch(e){}
+    renderChat();
+    maybeAutoSum();
+    maybeAutoScene();
+    maybeFold();
+  }catch(e){
+    if(!e || !e.done) $("chatHint").innerHTML = '<span class="bad">' + esc(e && e.message) + '</span>';
+  }finally{
+    BUSY = false; $("sendBtn").disabled = false; $("sendBtn").textContent = "发";
+  }
+}
+async function regen(i){
+  if(BUSY) return;
+  if(GROUP){
+    D = load();
+    if(!CHAT || !CHAT.length) return;
+    var last = CHAT[CHAT.length-1];
+    var speaker = last.speaker;
+    CHAT.pop(); SESSION.msgs = CHAT; saveSession();
+    BUSY = true; renderChat();
+    try{
+      var sp = D.cards.filter(function(c){return c.id===speaker;})[0] || groupMembers()[0];
+      var gm = [{role:"system", content: groupSystem(sp)}];
+      CHAT.slice(-D.settings.hist).forEach(function(m){
+        if(m.role === "assistant"){
+          var who = D.cards.filter(function(c){ return c.id === m.speaker; })[0];
+          gm.push({role:"assistant", content:(who ? who.name + "：" : "") + ((m.alts && m.alts[m.alt||0]) || m.content || "")});
+        } else gm.push({role:"user", content:m.content || ""});
+      });
+      var pair = applyVars(applyRegex(await callApi(gm), "output"));
+      CHAT.push({role:"assistant", speaker:speaker, content:pair, alts:[pair], alt:0, ts:Date.now()});
+      saveSession();
+    }catch(e){ $("chatHint").innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+    BUSY = false; renderChat(); return;
+  }
+  if(!CURRENT) return;
+  var cut = CHAT.slice(0, i);
+  CHAT = cut; SESSION.msgs = CHAT;
+  saveSession();
+  BUSY = true; renderChat();
+  try{
+    var reply = await callApi(buildMessages(""));
+    CHAT.push({role:"assistant", content:reply, alts:[reply], alt:0, ts:Date.now()});
+    saveSession();
+  }catch(e){ $("chatHint").innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  BUSY = false; renderChat();
+}
+function findInChat(){
+  if(!CHAT || !CHAT.length) return;
+  inlineAsk("找哪句？", function(q){
+    q = String(q || "").trim();
+    if(!q) return;
+    var hit = -1;
+    for(var i=CHAT.length-1;i>=0;i--){
+      var txt = msgText(CHAT[i]);
+      if(String(txt).indexOf(q) >= 0){ hit = i; break; }
+    }
+    if(hit < 0){ $("chatHint").textContent = "没找到「" + q + "」。"; return; }
+    var start = Math.max(0, CHAT.length - CHAT_LIMIT);
+    if(hit < start){ CHAT_LIMIT += start - hit; renderChat(); }
+    var els = document.querySelectorAll("#msgs .m");
+    var idx = hit - Math.max(0, CHAT.length - CHAT_LIMIT);
+    if(els[idx]){
+      els[idx].scrollIntoView({block:"center"});
+      els[idx].classList.add("open");
+      els[idx].style.outline = "2px solid var(--accent)";
+      setTimeout(function(){ if(els[idx]) els[idx].style.outline = ""; }, 1600);
+    }
+    $("chatHint").textContent = "找到第 " + (hit+1) + " 条。";
+  });
+}
+function toggleActs(ev, el){
+  if(ev && ev.target && ev.target.closest && ev.target.closest("button")) return;
+  el.classList.toggle("open");
+}
+function speakerColor(id){
+  var idx = 0;
+  try{
+    if(GROUP){
+      (GROUP.members || []).forEach(function(m, i){ if(String(m) === String(id)) idx = i; });
+    }
+  }catch(e){}
+  var h = Math.round(idx * 137.5) % 360;
+  return "hsl(" + h + ",45%,50%)";
+}
+function msgText(m){
+  return (m.alts && m.alts[m.alt || 0]) || m.content || "";
+}
+function editMsg(i){
+  if(!CHAT || !CHAT[i]) return;
+  var m = CHAT[i];
+  inlineAsk("改这一条", function(txt){
+    if(txt == null) return;
+    txt = String(txt).trim();
+    if(!txt) return;
+    D = load();
+    var s = (D.sessions || []).filter(function(x){ return x.id === SESSION.id; })[0];
+    var mm = s && s.msgs ? s.msgs[i] : null;
+    if(!mm) return;
+    mm.content = txt;
+    mm.alts = [txt];
+    mm.alt = 0;
+    save(D);
+    CHAT = s.msgs; SESSION = s;
+    renderChat();
+  }, true, msgText(m));
+}
+function delMsg(i){
+  if(!CHAT || !CHAT[i]) return;
+  confirmBox("删掉这一条？", function(yes){
+    if(!yes) return;
+    D = load();
+    var s = (D.sessions || []).filter(function(x){ return x.id === SESSION.id; })[0];
+    if(!s || !s.msgs) return;
+    s.msgs.splice(i, 1);
+    save(D);
+    CHAT = s.msgs; SESSION = s;
+    renderChat();
+  });
+}
+function swipe(i){
+  if(!CHAT) return;
+  var m = CHAT[i];
+  if(!m || m.role !== "assistant") return;
+  m.alts = m.alts || [m.content];
+  m.alt = ((m.alt || 0) + 1) % m.alts.length;
+  saveSession(); renderChat();
+}
+
+/* ---------- 正则 / 变量 / 预设 ---------- */
+function applyRegex(text, stage){
+  D = load();
+  var s = String(text == null ? "" : text);
+  (D.regex || []).forEach(function(r){
+    if(!r || !r.find) return;
+    if(r.stage && r.stage !== stage) return;
+    try{
+      if(r.find.length > 2 && r.find[0] === "/" && r.find.lastIndexOf("/") > 0){
+        var m = r.find.match(/^\/(.*)\/([a-z]*)$/);
+        if(m) s = s.replace(new RegExp(m[1], m[2]||"g"), r.repl || "");
+      } else {
+        s = s.split(r.find).join(r.repl || "");
+      }
+    }catch(e){}
+  });
+  return s;
+}
+function applyVars(text){
+  var s = String(text == null ? "" : text);
+  D = load(); D.vars = D.vars || {};
+  s = s.replace(/\{\{setvar::([^:}]+)::([^}]*)\}\}/g, function(_, k, v){
+    D.vars[k] = v; return "";
+  });
+  save(D);
+  s = s.replace(/\{\{getvar::([^}]+)\}\}/g, function(_, k){
+    return (load().vars || {})[k] != null ? load().vars[k] : "";
+  });
+  return s;
+}
+function renderRegex(){
+  D = load();
+  var box = $("regexList"); if(!box) return;
+  var list = D.regex || [];
+  box.innerHTML = list.length ? list.map(function(r, i){
+    return '<div class="seg"><span class="nm">' + esc(r.find) + '</span><span class="ln">→ ' + esc(r.repl) + '</span>' +
+      '<span class="pill" onclick="delRegex(' + i + ')">删</span></div>';
+  }).join("") : '<div class="hint">还没有规则。</div>';
+  var vs = Object.keys(D.vars || {});
+  $("varInfo").textContent = vs.length ? ("变量：" + vs.map(function(k){ return k + "=" + D.vars[k]; }).join("、")) : "变量：无";
+}
+function addRegex(){
+  var f = ($("rxFind").value || "").trim();
+  if(!f) return;
+  D = load(); D.regex = D.regex || [];
+  D.regex.push({find:f, repl:($("rxRepl").value || ""), stage:"output"});
+  save(D);
+  $("rxFind").value = ""; $("rxRepl").value = "";
+  renderRegex();
+}
+function delRegex(i){ D = load(); D.regex.splice(i,1); save(D); renderRegex(); }
+function clearVars(){ D = load(); D.vars = {}; save(D); renderRegex(); $("varInfo").textContent = "变量清空了"; }
+function exportPreset(){
+  D = load();
+  var p = {kind:"tavern_preset", main:D.settings.main, temp:D.settings.temp, maxTok:D.settings.maxTok,
+           hist:D.settings.hist, scanDepth:D.settings.scanDepth, regex:D.regex};
+  $("backupBox").value = JSON.stringify(p);
+  $("backupBox").select();
+}
+function importPreset(){
+  try{
+    var p = JSON.parse($("backupBox").value);
+    if(p.kind !== "tavern_preset") { $("sub").textContent = "这不是预设。"; return; }
+    D = load();
+    if(p.main != null) D.settings.main = p.main;
+    if(p.temp != null) D.settings.temp = p.temp;
+    if(p.maxTok != null) D.settings.maxTok = p.maxTok;
+    if(p.hist != null) D.settings.hist = p.hist;
+    if(p.scanDepth != null) D.settings.scanDepth = p.scanDepth;
+    if(Array.isArray(p.regex)) D.regex = p.regex;
+    save(D); boot(); tab("set"); $("sub").textContent = "预设导入好了";
+  }catch(e){ $("sub").textContent = "预设不对：" + e.message; }
+}
+
+/* ---------- 设置 ---------- */
+function saveApi(){
+  D = load();
+  D.api = {base:$("apiBase").value.trim(), key:$("apiKey").value.trim(), model:$("apiModel").value.trim()};
+  save(D); $("apiInfo").textContent = "存好了。";
+}
+async function testApi(){
+  saveApi();
+  $("apiInfo").textContent = "试一句……";
+  try{
+    var r = await callApi([{role:"user", content:"用一句话打个招呼。"}]);
+    $("apiInfo").textContent = "通了：" + String(r).slice(0, 40);
+  }catch(e){ $("apiInfo").textContent = "不通：" + e.message; }
+}
+function saveUser(){
+  D = load();
+  D.settings.userName = $("userName").value.trim() || "你";
+  D.settings.userDesc = $("userDesc").value.trim();
+  save(D); $("sub").textContent = "存好了";
+}
+function saveMain(){
+  D = load(); D.settings.main = $("mainPrompt").value; save(D); $("sub").textContent = "主提示存好了";
+}
+function resetMain(){ $("mainPrompt").value = DEFAULT_MAIN; saveMain(); }
+function saveParams(){
+  D = load();
+  D.settings.temp = Number($("temp").value) || 0.8;
+  D.settings.maxTok = Number($("maxTok").value) || 800;
+  D.settings.hist = Number($("hist").value) || 20;
+  D.settings.scanDepth = Number($("scanDepth").value) || 4;
+  D.settings.langFollow = !!$("langFollow").checked;
+  D.settings.autoSum = Number($("autoSum").value) || 0;
+  D.settings.autoTidy = !!$("autoTidy").checked;
+  D.settings.recall = Number($("recallN").value) || 0;
+  D.settings.autoScene = Number($("autoSceneN").value) || 0;
+  D.settings.dedup = !!$("dedup").checked;
+  D.settings.energy = !!$("energy").checked;
+  D.settings.plotN = Number($("plotN").value) || 0;
+  D.settings.echoN = Number($("echoN").value) || 0;
+  save(D); $("sub").textContent = "参数存好了";
+}
+function exportAll(){
+  D = load();
+  var copy = JSON.parse(JSON.stringify(D));
+  copy.kind = "tavern_backup";
+  copy.exported = new Date().toISOString();
+  if(copy.api) copy.api.key = "";
+  var txt = JSON.stringify(copy);
+  $("backupBox").value = txt;
+  $("backupBox").select();
+  var kb = Math.round(txt.length / 1024);
+  $("sub").textContent = "备份好了（不含 Key，" + kb + "KB）" + (kb > 2048 ? "；很大，建议用「存成文件」" : "");
+}
+function saveBackupFile(){
+  D = load();
+  var copy = JSON.parse(JSON.stringify(D));
+  copy.kind = "tavern_backup";
+  copy.exported = new Date().toISOString();
+  if(copy.api) copy.api.key = "";
+  var txt = JSON.stringify(copy);
+  try{
+    if(window.Tavern && Tavern.saveText){ Tavern.saveText("tavern-backup.json", txt); $("sub").textContent = "选个地方存……"; }
+    else { $("backupBox").value = txt; $("sub").textContent = "没有文件手，放框里了"; }
+  }catch(e){ $("sub").textContent = "存不了：" + e.message; }
+}
+function restoreBackupFile(){
+  try{
+    if(window.Tavern && Tavern.pickCard){ Tavern.pickCard(); }
+    $("sub").textContent = "选一个备份文件……";
+  }catch(e){}
+  var tries = 0;
+  var timer = setInterval(function(){
+    tries++;
+    var res = "";
+    try{ res = Tavern.cardResult(); }catch(e){}
+    if(res){
+      clearInterval(timer);
+      if(res.indexOf("json:") === 0){
+        try{
+          var obj = JSON.parse(res.slice(5));
+          if(obj.kind === "tavern_backup" || obj.cards || obj.sessions) restoreBackup(obj);
+          else $("sub").textContent = "这不是备份文件。";
+        }catch(e){ $("sub").textContent = "读不了：" + e.message; }
+      }
+    }
+    if(tries > 120) clearInterval(timer);
+  }, 500);
+}
+function restoreBackup(obj){
+  confirmBox("用这个备份覆盖现在的？\n卡 " + ((obj.cards||[]).length) + " 张 · 会话 " + ((obj.sessions||[]).length) + " 段", function(yes){
+    if(!yes) return;
+    localStorage.setItem(KEY, JSON.stringify(obj));
+    migrateMemTiers(); boot();
+    $("sub").textContent = "恢复好了";
+  });
+}
+function importAll(){
+  var t = $("backupBox").value.trim();
+  if(!t) return;
+  try{
+    var obj = JSON.parse(t);
+    try{ localStorage.removeItem(KEY + ".books"); }catch(e){}
+    localStorage.setItem(KEY, JSON.stringify(obj));
+    boot(); $("sub").textContent = "恢复好了";
+  }catch(e){ $("sub").textContent = "不对：" + e.message; }
+}
+
+/* ---------- 行内问 ---------- */
+function confirmBox(title, cb){
+  var old = $("askBox"); if(old) old.remove();
+  var box = document.createElement("div");
+  box.id = "askBox"; box.className = "card";
+  box.innerHTML = '<div class="hint" style="white-space:pre-wrap">' + esc(title) + '</div>' +
+    '<div class="row" style="margin-top:10px"><button class="primary" onclick="confirmBoxYes()">收下</button>' +
+    '<button class="ghost" onclick="askCancel()">算了</button></div>';
+  $("main").insertBefore(box, $("main").firstChild);
+  window.__confirmCb = cb;
+}
+function confirmBoxYes(){
+  var cb = window.__confirmCb;
+  window.__confirmCb = null;
+  var b = $("askBox"); if(b) b.remove();
+  if(cb) cb(true);
+}
+function inlineAsk(title, cb, big, def){
+  var old = $("askBox"); if(old) old.remove();
+  var box = document.createElement("div");
+  box.id = "askBox"; box.className = "card";
+  box.innerHTML = '<div class="hint">' + esc(title) + '</div>' +
+    (big ? '<textarea id="askInput" style="margin-top:8px;min-height:160px"></textarea>'
+         : '<input id="askInput" style="margin-top:8px">') +
+    '<div class="row" style="margin-top:8px"><button class="primary" onclick="askOk()">好</button>' +
+    '<button class="ghost" onclick="askCancel()">算了</button></div>';
+  $("main").insertBefore(box, $("main").firstChild);
+  if(def != null){ var inp = $("askInput"); if(inp) inp.value = def; }
+  window.__askCb = cb;
+  setTimeout(function(){ var i = $("askInput"); if(i) i.focus(); }, 50);
+}
+function askOk(){
+  var v = $("askInput").value.trim();
+  var cb = window.__askCb;
+  $("askBox").remove(); window.__askCb = null;
+  if(cb) cb(v);
+}
+function askCancel(){
+  var b = $("askBox"); if(b) b.remove();
+  window.__askCb = null;
+  if(window.__confirmCb){ var cb = window.__confirmCb; window.__confirmCb = null; cb(false); }
+}
+
+/* ---------- 安卓返回 ---------- */
+function onAndroidBack(){
+  var open = null;
+  ["paneSessions","panePins"].forEach(function(id){ var e = $(id); if(e && !e.hidden) open = id; });
+  if(open){ tab("chat"); return true; }
+  if(CURRENT && !$("paneChat").hidden){ tab("cards"); return true; }
+  if($("askBox")){ askCancel(); return true; }
+  return false;
+}
+
+migrateMemTiers();
+boot();
+</script>
+</body>
+</html>
