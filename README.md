@@ -10,9 +10,9 @@
 
 ## 当前版本
 
-**3.20.2**（2026-11-29）
+**3.52**（2026-11-30）
 
-- 84 KB 安卓安装包，Android 8.0+
+- 381 KB 安卓安装包，Android 8.0+
 - 自己的 API Key，数据全在手机上
 - 不需要存储/相机/定位权限；导卡走系统文件选择器
 
@@ -94,12 +94,24 @@ python 工具/打包.py 3.20.2
 
 测试脚本在 `测试/`，不含任何 API Key。
 
+一条命令（清档 + 十二套，96 项）：
+
+```
+powershell -ExecutionPolicy Bypass -File "E:\AI的家-酒馆\工具\跑全部.ps1"
+```
+
+带 50 轮重载卡真接口：
+
+```
+powershell -ExecutionPolicy Bypass -File "E:\AI的家-酒馆\工具\跑全部.ps1" -Heavy
+```
+
 ---
 
 ## 目录
 
 ```
-源码/手机版/index.html     整个应用（约 90 KB）
+源码/手机版/index.html     整个应用（约 200 KB）
 源码/src/                  安卓壳（本地只读服务 + JS 桥）
 源码/工具/打包.py          版本门、语法门、包内一致性门
 安装包/tavern.apk
